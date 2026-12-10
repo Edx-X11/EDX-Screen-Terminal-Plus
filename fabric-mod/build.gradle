@@ -34,10 +34,11 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
+def modVersion = project.version.toString()
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", modVersion
     filesMatching("fabric.mod.json") {
-        expand "version": inputs.properties.version
+        expand "version": modVersion
     }
 }
 
@@ -56,9 +57,9 @@ test {
     useJUnitPlatform()
 }
 
+def licenseName = "LICENSE_" + project.archives_base_name + ".md"
 jar {
-    inputs.property "archivesName", project.base.archivesName
     from("../LICENSE.md") {
-        rename { "LICENSE_${inputs.properties.archivesName}.md" }
+        rename { licenseName }
     }
 }
