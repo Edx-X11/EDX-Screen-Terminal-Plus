@@ -30,7 +30,6 @@ B
 else
   cat > "$W/settings.gradle" <<S
 pluginManagement { repositories { maven { url = 'https://maven.neoforged.net/releases' }; mavenCentral(); gradlePluginPortal() } }
-plugins { id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0' }
 rootProject.name = 'probe'
 S
   cat > "$W/build.gradle" <<B
@@ -55,7 +54,7 @@ CP=$(grep '^CP ' cp.txt | cut -c4- | tr '\n' ':')
 echo "=== JARS"
 grep '^CP ' cp.txt | sed 's#.*/##' | grep -viE "^(asm|guava|gson|commons|log4j|slf4j|jopt|netty|fastutil|icu4j|oshi|jna|lwjgl|brigadier|datafixerupper|authlib|text2speech|jtracy|httpclient|httpcore|failureaccess|jsr305|org\.|mixin|sponge|jackson|night-config|bus|coremods|modlauncher|securejarhandler|nashorn|antlr|unsafe|typetools|eventbus|jarjar|accesstransformers)" | head -60
 show() { # class [grep-filter]
-  local out; out=$(javap -public -cp "$CP" "$1" 2>/dev/null) || { echo "--- $1: MISSING"; return; }
+  local out; out=$(javap -protected -cp "$CP" "$1" 2>/dev/null) || { echo "--- $1: MISSING"; return; }
   echo "--- $1"
   if [ -n "${2:-}" ]; then echo "$out" | grep -E "$2"; else echo "$out"; fi
 }
@@ -98,3 +97,21 @@ for c in net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper net.fabri
   'net.neoforged.neoforge.client.event.ClientTickEvent$Post' 'net.neoforged.neoforge.event.TickEvent$ClientTickEvent' net.neoforged.neoforge.event.server.ServerStoppingEvent \
   net.neoforged.fml.loading.FMLPaths net.neoforged.fml.common.EventBusSubscriber net.neoforged.api.distmarker.Dist; do show "$c" ""; done
 echo "=== END"
+echo "=== API2"
+show net.minecraft.client.gui.components.events.GuiEventListener "mouse|key|char|isMouseOver|setFocused|isFocused"
+show net.minecraft.client.gui.components.events.ContainerEventHandler "mouse|key|char"
+show net.minecraft.client.gui.components.events.AbstractContainerEventHandler "mouse|key|char"
+show net.minecraft.client.gui.screens.Screen "minecraft|font|init\(|Screen\(|shouldCloseOnEsc|renderBackground|extractBackground|added|resize|rebuildWidgets"
+show net.minecraft.client.gui.Gui "setScreen|screen\("
+show net.minecraft.client.gui.screens.TitleScreen "TitleScreen\("
+show net.minecraft.client.Options "keyMappings|KeyMapping\[\]"
+show net.minecraft.client.Minecraft "options|stop\(|getWindow|isRunning|level|player|delayCrash|emergencySave"
+show net.minecraft.network.chat.Component "static"
+show net.minecraft.client.KeyboardHandler "Clipboard"
+show com.mojang.blaze3d.platform.Window "getGuiScaledWidth|getGuiScaledHeight"
+show net.minecraft.client.gui.screens.ConnectScreen "ConnectScreen\("
+show net.minecraft.client.gui.screens.worldselection.CreateWorldScreen "openFresh|CreateWorldScreen\("
+show net.neoforged.fml.ModContainer "getEventBus|getModId"
+show 'net.neoforged.fml.common.EventBusSubscriber$Bus' ""
+show net.neoforged.neoforge.client.event.ScreenEvent "getScreen"
+echo "=== END2"
