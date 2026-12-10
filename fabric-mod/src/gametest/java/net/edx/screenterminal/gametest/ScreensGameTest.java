@@ -70,7 +70,7 @@ public final class ScreensGameTest implements FabricClientGameTest {
 
         // 3. A singleplayer world: the pause menu gets "Host for friends"
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
-            world.getClientLevel().waitForChunksRender();
+            world.getConnection().waitForChunksRender();
             context.runOnClient(client -> client.gui.setScreen(new PauseScreen(true)));
             context.waitTicks(5);
             context.takeScreenshot("edx-4-pause-menu");
