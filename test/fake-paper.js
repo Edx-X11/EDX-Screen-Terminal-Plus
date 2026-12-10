@@ -1,0 +1,26 @@
+'use strict';
+// A pretend Paper server for tests: prints Paper-style log lines and answers a few commands.
+const readline = require('readline');
+const fs = require('fs');
+const t = () => new Date().toTimeString().slice(0, 8);
+const log = (m) => console.log('[' + t() + ' INFO]: ' + m);
+log('Starting minecraft server version 26.3');
+log('This server is running Paper version 26.3-12-main@abc1234 (2026-12-01T09:44:00Z) (Implementing API version 26.3-R0.1-SNAPSHOT)');
+setTimeout(() => { log('Done (1.234s)! For help, type "help"'); }, 300);
+let players = [];
+const rl = readline.createInterface({ input: process.stdin });
+rl.on('line', (line) => {
+  const [cmd, ...rest] = line.trim().split(' ');
+  if (cmd === 'stop') { log('Stopping the server'); log('Saving worlds'); setTimeout(() => process.exit(0), 150); }
+  else if (cmd === 'crash') { console.error('Exception in server tick loop'); process.exit(3); }
+  else if (cmd === 'join') { players.push(rest[0]); log(rest[0] + ' joined the game'); }
+  else if (cmd === 'leave') { players = players.filter(p => p !== rest[0]); log(rest[0] + ' left the game'); }
+  else if (cmd === 'list') log('There are ' + players.length + ' of a max of 20 players online: ' + players.join(', '));
+  else if (cmd === 'tps') log('TPS from last 1m, 5m, 15m: 20.0, 20.0, 19.98');
+  else if (cmd === 'mspt') { log('Server tick times (avg/min/max) from last 5s, 10s, 1m:'); log('◴ 4.1/2.0/9.5, 4.0/2.0/9.9, 4.2/1.9/12.0'); }
+  else if (cmd === 'save-off') log('Automatic saving is now disabled');
+  else if (cmd === 'save-all') log('Saved the game');
+  else if (cmd === 'save-on') log('Automatic saving is now enabled');
+  else if (cmd === 'whitelist' || cmd === 'op' || cmd === 'kick' || cmd === 'attribute' || cmd === 'heal' || cmd === 'tempban') log('Ran: ' + line);
+  else log('Unknown or incomplete command: ' + line);
+});

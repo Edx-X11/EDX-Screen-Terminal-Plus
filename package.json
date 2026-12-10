@@ -1,33 +1,19 @@
 {
-  "name": "@edx-x11/webterminal-concept",
-  "version": "1.0.0",
-  "description": "A web-based terminal built with Node.js and Express",
-  "main": "index.js",
+  "name": "edx-screen-terminal-plus",
+  "version": "2.0.0",
+  "description": "E_DX SCREEN TERMINAL PLUS: a free, open-source Multicraft-style web panel for Minecraft servers (Paper and Fabric). Runs on Windows 7-11, Linux and OpenBSD with no dependencies.",
+  "main": "lib/app.js",
+  "bin": { "edx-terminal": "bin/edx-terminal.js" },
   "scripts": {
-    "start": "node index.js",
-    "test": "node --test"
+    "start": "node bin/edx-terminal.js",
+    "test": "node test/run.js"
   },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/Edx-X11/WebTerminal-Concept.git"
-  },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "keywords": [
-    "terminal",
-    "express",
-    "web"
-  ],
-  "author": "EDX",
+  "engines": { "node": ">=12" },
+  "files": ["bin/", "lib/", "public/", "edx-screen-terminal.sh", "EDX Screen Terminal Plus.cmd", "Connect to a Panel.cmd", "README.md", "LICENSE.md"],
+  "repository": { "type": "git", "url": "https://github.com/Edx-X11/webterminal-concept.git" },
+  "homepage": "https://github.com/Edx-X11/webterminal-concept/wiki",
+  "keywords": ["minecraft", "server", "panel", "multicraft", "paper", "fabric", "modrinth", "spigot", "ftp", "web-terminal"],
+  "author": "EDX_X11",
   "license": "MIT",
-  "dependencies": {
-    "@types/node": "^18.0.6",
-    "express": "^4.19.2",
-    "formidable": "^3.5.1",
-    "multiparty": "^4.2.3"
-  }
+  "os": ["win32", "linux", "openbsd", "freebsd", "darwin"]
 }

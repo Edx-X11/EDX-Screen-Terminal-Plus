@@ -1,0 +1,49 @@
+# Tests E_DX SCREEN TERMINAL PLUS everywhere it should run.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # 12 and 13.14 are the last versions that run on Windows 7
+        node: ['12', '13.14.0', '18', '22']
+        include:
+          - os: macos-latest
+            node: '22'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Run the tests
+        run: node test/run.js
+      - name: The launcher starts and prints help
+        run: node bin/edx-terminal.js --help
+
+  openbsd:
+    name: OpenBSD / Node from packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the tests in an OpenBSD virtual machine
+        uses: vmactions/openbsd-vm@v1
+        with:
+          usesh: true
+          prepare: |
+            pkg_add node curl
+          run: |
+            node --version
+            node test/run.js

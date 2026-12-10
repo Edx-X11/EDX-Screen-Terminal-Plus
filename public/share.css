@@ -1,0 +1,9 @@
+body { margin: 0; background: #0000aa; color: #fff; font: 15px/1.5 "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace; }
+main { max-width: 900px; margin: 0 auto; padding: 16px; }
+h1 { color: #ffff55; font-size: 20px; overflow-wrap: anywhere; }
+p { color: #aaaaaa; }
+ul { list-style: none; padding: 0; border: 3px double #aaaaaa; }
+li { padding: 6px 10px; border-bottom: 1px dotted #aaaaaa; overflow-wrap: anywhere; }
+li span { color: #aaaaaa; float: right; }
+a { color: #55ffff; }
+.btn { display: inline-block; background: #aaaaaa; color: #000; padding: 4px 12px; text-decoration: none; box-shadow: 2px 2px 0 #000; }

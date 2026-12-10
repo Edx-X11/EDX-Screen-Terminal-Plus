@@ -1,0 +1,37 @@
+# FAQ
+
+**Is it free?**
+Yes. It's free and open source under the MIT licence: use it, change it, share it, even commercially. No ads, no accounts, no telemetry.
+
+**Do I need to install anything?**
+- **Windows and Linux x64:** no, Node.js is included in the download.
+- **Other systems:** install Node.js 12 or newer.
+- **There are no npm packages.**
+- **Minecraft itself still needs Java.**
+
+**Does it work with my existing server?**
+Yes. Run it from the server folder and it copies your start script's settings. It doesn't change your world, plugins or configs unless you ask it to.
+
+**Paper, Spigot, Purpur, Fabric, vanilla?**
+- **Any Java server jar runs.**
+- **Downloads** are built in for Paper and Fabric.
+- **Plugins** work on Paper, Spigot and Purpur. **Mods** work on Fabric.
+- **Forge and NeoForge** run as custom jars, but the mod browser is Fabric-only for now.
+
+**Can several servers run on one PC?**
+Yes. Run one panel per server folder, each with its own `--port`.
+
+**Is it safe to put on the internet?**
+It's built for it: HTTPS, a lockout after wrong logins, roles, CSRF protection, a strict CSP and a sandboxed file manager. See [Security](Security). If you only need it now and then, the quick tunnel is the simplest safe option.
+
+**Why does my browser warn about the certificate?**
+Because the panel makes its own certificate, and browsers only trust certificates from authorities. It's still encrypted. Use a real certificate to remove the warning.
+
+**Can I use it from my phone?**
+Yes. The layout adapts to phones and tablets.
+
+**What about Bedrock players?**
+They join through Geyser/Floodgate as usual, and their `.Names` work everywhere in the panel.
+
+**Why MS-DOS?**
+Because it's cool. There's also a Modern theme if you prefer.
