@@ -64,6 +64,12 @@ jobs:
           sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers libvulkan1 vulkan-tools > /dev/null
           xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" glxinfo -B | head -20 || true
           xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest --stacktrace
+      - name: Print in-game screenshots (base64, for reviewing from the log)
+        if: always()
+        run: |
+          find build/run/clientGameTest -name 'edx-*.png' | sort | while read -r f; do
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 0 "$f"; echo; echo "SHOT-END"
+          done
       - name: Save in-game screenshots and logs
         if: always()
         uses: actions/upload-artifact@v4
