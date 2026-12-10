@@ -20,6 +20,17 @@ loom {
     }
 }
 
+// In-game tests: a real Minecraft client opens the mod's screens and takes screenshots
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = "edx-screen-terminal-gametest"
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}
+
 repositories {
     mavenCentral()
 }

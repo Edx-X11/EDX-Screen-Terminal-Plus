@@ -129,6 +129,25 @@ public final class HostScreen extends Screen {
         messageBad = bad;
     }
 
+    // ---- used by the in-game test (and harmless otherwise)
+    public void setPortText(String port) {
+        portText = port;
+        if (portBox != null) portBox.setValue(port);
+    }
+
+    public void setUseUpnp(boolean on) {
+        useUpnp = on;
+        init();
+    }
+
+    public void openToFriends() {
+        open();
+    }
+
+    public static int sharedPort() {
+        return sharedPort;
+    }
+
     private void open() {
         String err = ModConfig.checkPort(portText);
         if (err != null) {

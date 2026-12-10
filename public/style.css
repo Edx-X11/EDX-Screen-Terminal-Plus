@@ -257,3 +257,4 @@ body.theme-edx { background: #0f080c; }
 @media (prefers-reduced-motion: reduce) { .theme-edx .shell, .theme-edx .btn { transition: none; } }
 
 .big-note { font-size: 17px; font-weight: bold; color: var(--accent); }
+label.field > input, label.field > select { max-width: 460px; }

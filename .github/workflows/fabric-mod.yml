@@ -53,11 +53,24 @@ jobs:
         with:
           name: edx-screen-terminal-fabric
           path: fabric-mod/build/libs/*.jar
+      - name: In-game test (a real Minecraft client on a virtual screen)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri > /dev/null
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace
+      - name: Save in-game screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: in-game-test
+          path: |
+            fabric-mod/build/run/clientGameTest/screenshots/
+            fabric-mod/build/run/clientGameTest/logs/latest.log
+          if-no-files-found: ignore
       - name: Minecraft and Fabric API signatures (for fixing build errors)
         if: failure()
         run: |
           set +e
-          JARS=$(find ~/.gradle/caches .gradle -name '*.jar' 2>/dev/null | grep -iE 'minecraft|fabric-(key|screen|lifecycle|api-base)')
+          JARS=$(find ~/.gradle/caches .gradle -name '*.jar' 2>/dev/null | grep -iE 'minecraft|fabric-(key|screen|lifecycle|api-base|client-gametest)')
           echo "$JARS" | grep -iE 'minecraft' | head -20
           probe() {
             F="$(echo "$1" | tr . /).class"
@@ -74,7 +87,7 @@ jobs:
                    net.minecraft.client.gui.components.Button net.minecraft.client.gui.Font net.minecraft.util.FormattedCharSequence 'net.minecraft.server.MinecraftServer$MultiplayerScope' com.mojang.blaze3d.platform.InputConstants net.minecraft.client.gui.components.AbstractWidget; do
             probe "$C"
           done
-          for J in $(echo "$JARS" | grep -iE 'fabric-(key|screen|lifecycle)'); do
+          for J in $(echo "$JARS" | grep -iE 'fabric-(client-gametest)'); do
             echo "===== classes in $J"; unzip -l "$J" | grep -oE 'net/fabricmc/fabric/api/[^ ]+\.class' | head -40
             for K in $(unzip -l "$J" | grep -oE 'net/fabricmc/fabric/api/[^ $]+\.class' | sed 's/\.class$//; s#/#.#g'); do javap -cp "$J" -public "$K"; done
           done

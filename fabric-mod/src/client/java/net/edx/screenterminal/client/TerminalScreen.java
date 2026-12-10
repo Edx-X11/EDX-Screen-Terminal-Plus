@@ -421,6 +421,22 @@ public final class TerminalScreen extends Screen {
         super.removed();
     }
 
+    // ---- used by the in-game test
+    public boolean isLoggedInForTest() {
+        return mode == Mode.MAIN && client != null;
+    }
+
+    public int consoleLinesForTest() {
+        return lines.size();
+    }
+
+    public void sendForTest(String command) {
+        if (commandBox != null) {
+            commandBox.setValue(command);
+            sendCommand();
+        }
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
