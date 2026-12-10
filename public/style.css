@@ -1,12 +1,15 @@
 /* E_DX SCREEN TERMINAL PLUS
-   Themes: dos (MS-DOS blue, the default), green and amber (CRT terminals),
-   tty (early Linux console) and modern (clean cards). Works from phones to big screens. */
+   Themes: edx (the default: E_DX rose, the same look as the EDX Live Weather apps),
+   dos (MS-DOS blue), green and amber (CRT terminals), tty (early Linux console)
+   and modern (clean cards). Works from phones to big screens. */
 
 :root {
   --font: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace;
   --radius: 0;
   --gap: 12px;
 }
+.theme-edx    { --font: "Segoe UI", system-ui, -apple-system, "Ubuntu", "Cantarell", Arial, sans-serif; --radius: 0;
+                --bg:#160c12; --panel:#24131b; --panel2:#331a26; --text:#f1dfe3; --dim:#b9a0a7; --accent:#e7a3ad; --accent2:#f3c1c9; --bar:#0f080c; --bartext:#f1dfe3; --ok:#8fd6a5; --bad:#ec7a98; --warn:#f0a359; --border:#4a2735; --input:#0f080c; --inputtext:#f1dfe3; --sel:#c46b78; --seltext:#ffffff; --stripe:#e7a3ad; }
 .theme-dos    { --bg:#0000aa; --panel:#0000aa; --panel2:#000080; --text:#ffffff; --dim:#aaaaaa; --accent:#ffff55; --accent2:#55ffff; --bar:#aaaaaa; --bartext:#000000; --ok:#55ff55; --bad:#ff5555; --warn:#ffff55; --border:#aaaaaa; --input:#000000; --inputtext:#ffffff; --sel:#00aaaa; --seltext:#000000; }
 .theme-green  { --bg:#020a02; --panel:#041204; --panel2:#071c07; --text:#33ff66; --dim:#1f9e3f; --accent:#a8ff60; --accent2:#33ff66; --bar:#33ff66; --bartext:#020a02; --ok:#a8ff60; --bad:#ff6655; --warn:#ffd700; --border:#1f9e3f; --input:#000000; --inputtext:#33ff66; --sel:#33ff66; --seltext:#000000; }
 .theme-amber  { --bg:#0d0700; --panel:#150b00; --panel2:#201100; --text:#ffb000; --dim:#a87400; --accent:#ffd27a; --accent2:#ffb000; --bar:#ffb000; --bartext:#0d0700; --ok:#ffd27a; --bad:#ff6b4a; --warn:#fff0a0; --border:#a87400; --input:#000000; --inputtext:#ffb000; --sel:#ffb000; --seltext:#000000; }
@@ -129,7 +132,9 @@ tr.clickable:hover .muted, tr.picked .muted { color: var(--seltext); }
 /* ---- login */
 .login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .login .box { width: min(460px, 100%); }
-.login pre { color: var(--accent); font-size: 11px; line-height: 1.1; overflow-x: auto; margin: 0 0 10px; }
+.login-inner { width: min(460px, 100%); }
+.login-inner .box { width: 100%; }
+.login pre { font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace; color: var(--accent); font-size: 11px; line-height: 1.1; overflow-x: auto; margin: 0 0 10px; }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 10px; }
 .tabs button { background: var(--panel2); border: 1px solid var(--border); padding: 4px 12px; cursor: pointer; border-radius: var(--radius); }
 .tabs button.on { background: var(--sel); color: var(--seltext); }
@@ -172,3 +177,81 @@ html, body { overflow-x: hidden; }
   .dialog { padding: 10px; }
   .card { grid-template-columns: 40px 1fr; }
 }
+
+/* ================================================================== E_DX theme
+   Same conventions as the EDX Live Weather board and apps: deep rose-black
+   background, flat panels with a rose bar along the top, a coloured stripe down
+   the left edge, flat buttons that brighten on hover, bold rose headings in caps
+   and big light numbers. The stripe changes colour with the server's state the
+   way the weather board's accent changes with the weather. */
+body.theme-edx { background: #0f080c; }
+.theme-edx .shell { border-left: 10px solid var(--stripe); transition: border-color .6s; }
+.theme-edx[data-state=running]  { --stripe:#e7a3ad; }
+.theme-edx[data-state=starting], .theme-edx[data-state=stopping] { --stripe:#f0a359; }
+.theme-edx[data-state=stopped]  { --stripe:#9e8c99; }
+.theme-edx[data-state=crashed]  { --stripe:#c45478; }
+.theme-edx .topbar { padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.theme-edx .topbar .brand { color: var(--accent); font-weight: 700; letter-spacing: 1px; }
+.theme-edx .topbar .title { color: var(--dim); opacity: 1; }
+.theme-edx .side { background: var(--bg); border-right: 1px solid var(--border); }
+.theme-edx .side a { margin: 2px 8px; padding: 8px 12px; }
+.theme-edx .side a:hover { background: var(--panel); }
+.theme-edx .side a.on { background: var(--panel2); color: var(--text); box-shadow: inset 4px 0 0 var(--accent); }
+.theme-edx .side a.on::before { content: "\25BA "; color: var(--accent); }
+.theme-edx .side a.on .key { color: var(--dim); }
+.theme-edx .side .sep { border-top: 1px solid var(--border); }
+.theme-edx main { padding: 16px; }
+.theme-edx .statusbar { padding: 4px 14px; border-top: 1px solid var(--border); color: var(--dim); }
+
+/* panels = the weather cards: flat, with the rose bar on top */
+.theme-edx .box { border: 0; border-top: 6px solid var(--accent); padding: 14px 16px 16px; }
+.theme-edx .box > h2 { margin: 0 0 10px; padding: 0; background: none; font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+.theme-edx .card { border: 0; border-top: 4px solid var(--accent); background: var(--panel2); }
+.theme-edx .big { font-size: 40px; font-weight: 300; line-height: 1.1; color: var(--text); }
+.theme-edx .note { background: var(--panel2); }
+.theme-edx th { color: var(--accent); font-weight: 700; }
+.theme-edx th, .theme-edx td { border-bottom: 1px solid var(--border); }
+.theme-edx tr.clickable:hover, .theme-edx tr.picked { background: var(--panel2); color: var(--text); }
+.theme-edx tr.clickable:hover .muted, .theme-edx tr.picked .muted { color: var(--dim); }
+
+/* buttons: flat, brighten on hover, darken when pressed, rose ring for the keyboard */
+.theme-edx .btn, .theme-edx .tabs button { background: var(--panel2); color: var(--text); border: 0; padding: 7px 14px;
+  transition: filter .15s, background .2s; }
+.theme-edx .btn:hover { outline: 0; filter: brightness(1.25); }
+.theme-edx .btn:active { filter: brightness(.8); transform: none; }
+.theme-edx .btn:focus-visible, .theme-edx .tabs button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.theme-edx .btn.primary, .theme-edx .tabs button.on { background: #c46b78; color: #fff; }
+.theme-edx .btn.danger { background: #c45478; color: #fff; }
+.theme-edx .btn.small { padding: 3px 10px; }
+.theme-edx input[type=text], .theme-edx input[type=password], .theme-edx input[type=number], .theme-edx input[type=search],
+.theme-edx input[type=time], .theme-edx select, .theme-edx textarea { border: 1px solid var(--border); padding: 7px 9px; }
+.theme-edx input:focus, .theme-edx select:focus, .theme-edx textarea:focus { outline: 3px solid var(--accent); outline-offset: 0; }
+
+/* the console and editor stay terminal-style (the original inspiration) */
+.theme-edx .mono, .theme-edx .console, .theme-edx code, .theme-edx textarea.code, .theme-edx .console-input input, .theme-edx .prompt {
+  font-family: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Liberation Mono", monospace; }
+.theme-edx .console { background: #0b0609; color: #f1dfe3; border: 0; border-left: 4px solid var(--accent); }
+.theme-edx .console .cmd { color: #e7a3ad; } .theme-edx .console .panel { color: #b9a0f0; }
+.theme-edx .meter { border: 0; background: var(--input); height: 10px; }
+.theme-edx .meter > i { background: var(--accent); }
+
+.theme-edx .dialog { border: 0; border-top: 6px solid var(--accent); box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.theme-edx .toast { border: 0; border-left: 6px solid var(--accent); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.theme-edx .toast.bad { border-left-color: #c45478; } .theme-edx .toast.ok { border-left-color: #8fd6a5; }
+.theme-edx .drop { border-color: var(--border); }
+
+/* status badges in the weather colours */
+.theme-edx .statusbar [class^="state-"] { background: #9e8c99; color: #160c12; }
+.theme-edx .statusbar .state-running { background: #e7a3ad; color: #160c12; }
+.theme-edx .statusbar .state-crashed { background: #c45478; color: #fff; }
+.theme-edx .statusbar .state-starting, .theme-edx .statusbar .state-stopping { background: #f0a359; color: #160c12; }
+.theme-edx .login .box { border-top-width: 8px; }
+.theme-edx .login pre { color: var(--accent); }
+
+@media (max-width: 860px) {
+  .theme-edx .shell { border-left-width: 6px; }
+  .theme-edx .side { top: 44px; }
+  .theme-edx .big { font-size: 30px; }
+  .theme-edx main { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .theme-edx .shell, .theme-edx .btn { transition: none; } }

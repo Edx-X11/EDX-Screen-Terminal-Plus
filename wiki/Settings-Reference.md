@@ -11,7 +11,7 @@ Settings live in **`edx-terminal.json`** in the server folder. Change them in th
     "tlsCert": "", "tlsKey": "",  // your own certificate (PEM files), optional
     "publicHost": "",           // a domain or IP added to the self-made certificate
     "openBrowser": true,
-    "theme": "dos",             // dos, green, amber, tty, modern
+    "theme": "edx",             // edx, dos, green, amber, tty, modern
     "title": "My Server"
   },
   "server": {

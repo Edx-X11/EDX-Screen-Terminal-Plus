@@ -45,7 +45,7 @@ Run it from your server folder and it opens a web panel. From there you can:
 | **FTP / FTPS** | A built-in FTP server rooted at the server folder, with encrypted FTPS on by default. Works with FileZilla and WinSCP. |
 | **Remote access** | **UPnP** asks your router to open ports and tells you your public IP. A **quick tunnel** (if `cloudflared` is installed) gives the panel a public `https://…trycloudflare.com` address with no port forwarding. |
 | **Users** | Owner, admin, moderator and viewer roles, per-user FTP, and an activity log. |
-| **Looks** | Themes: MS-DOS blue, green screen, amber screen, Linux console, or Modern. F1-F10 jump between pages. Works from phones to big monitors. |
+| **Looks** | E_DX rose (the default, same look as the EDX Live Weather apps), plus MS-DOS blue, green screen, amber screen, Linux console and Modern. F1-F10 jump between pages. Works from phones to big monitors. |
 
 ## Get it
 

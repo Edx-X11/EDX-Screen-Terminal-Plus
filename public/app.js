@@ -6,7 +6,7 @@
 
   // ------------------------------------------------------------------ tiny helpers
   var S = { me: null, csrf: '', state: null, page: 'dashboard', lines: [], lastLine: 0, serverState: 'stopped',
-    players: [], perf: null, catalog: null, es: null, theme: 'dos' };
+    players: [], perf: null, catalog: null, es: null, theme: 'edx' };
 
   function h(tag, props) {
     var el = document.createElement(tag);
@@ -110,9 +110,9 @@
   function box(title) { var b = h('section', { class: 'box' }, title ? h('h2', { text: title }) : null); for (var i = 1; i < arguments.length; i++) add(b, arguments[i]); return b; }
 
   // ------------------------------------------------------------------ themes
-  var THEMES = { dos: 'MS-DOS blue', green: 'Green screen', amber: 'Amber screen', tty: 'Linux console', modern: 'Modern' };
+  var THEMES = { edx: 'E_DX rose (weather app)', dos: 'MS-DOS blue', green: 'Green screen', amber: 'Amber screen', tty: 'Linux console', modern: 'Modern' };
   function setTheme(t) {
-    if (!THEMES[t]) t = 'dos';
+    if (!THEMES[t]) t = 'edx';
     S.theme = t;
     document.body.className = 'theme-' + t;
     store('theme', t);
@@ -123,7 +123,7 @@
     if (S.es) { S.es.close(); S.es = null; }
     return api('GET', '/api/state').then(function (st) {
       S.state = st;
-      setTheme(store('theme') || st.theme || 'dos');
+      setTheme(store('theme') || st.theme || 'edx');
       document.title = st.title + ' \u2014 E_DX SCREEN TERMINAL PLUS';
       if (st.needsSetup) return showSetup();
       if (!st.loggedIn) return showLogin();
@@ -149,7 +149,7 @@
       h('p', { text: 'First run: make the owner account. The one-time setup code is shown in the window where you started the panel (and in .edx-terminal/SETUP-CODE.txt).' }),
       field('Setup code', code), field('Username', user), field('Password (10+ characters)', pw), field('Password again', pw2),
       h('div', { class: 'row end' }, h('button', { class: 'btn primary', type: 'submit' }, 'Create owner account')));
-    clear($('#app')).appendChild(h('div', { class: 'login' }, h('div', null, h('pre', { text: LOGO }), box('Welcome to ' + S.state.title, form))));
+    clear($('#app')).appendChild(h('div', { class: 'login' }, h('div', { class: 'login-inner' }, h('pre', { text: LOGO }), box('Welcome to ' + S.state.title, form))));
     code.focus();
   }
 
@@ -160,7 +160,7 @@
       e.preventDefault();
       run(api('POST', '/api/login', { username: user.value, password: pw.value })).then(function () { boot(); }, function () { pw.value = ''; pw.focus(); });
     } }, field('Username', user), field('Password', pw), h('div', { class: 'row end' }, h('button', { class: 'btn primary', type: 'submit' }, 'Log in')));
-    clear($('#app')).appendChild(h('div', { class: 'login' }, h('div', null, h('pre', { text: LOGO }),
+    clear($('#app')).appendChild(h('div', { class: 'login' }, h('div', { class: 'login-inner' }, h('pre', { text: LOGO }),
       box(S.state.title, form, h('p', { class: 'muted small', text: 'Locked out? Run the panel with --reset-password <name> on the server PC.' })))));
     user.focus();
   }
@@ -203,6 +203,7 @@
     if (!st) return;
     st.textContent = 'Server: ' + S.serverState.toUpperCase();
     st.className = 'state-' + S.serverState;
+    document.body.setAttribute('data-state', S.serverState);
     $('#sb-players').textContent = 'Players: ' + S.players.length;
     $('#sb-perf').textContent = S.perf && S.perf.tps ? 'TPS ' + S.perf.tps[0] + (S.perf.mspt ? ' \u00b7 MSPT ' + S.perf.mspt[0] : '') : '';
   }
