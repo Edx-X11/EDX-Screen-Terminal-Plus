@@ -196,6 +196,15 @@
     connectStream();
     route();
     refreshStatusbar();
+    if (can('status')) {
+      api('GET', '/api/status').then(function (st) {
+        S.eulaNeeded = !!(st.eula && st.eula.needed);
+        if (S.eulaNeeded && !S.eulaAsked) {
+          S.eulaAsked = true;
+          eulaPrompt(st.eula).then(function (ok) { if (ok && S.page === 'dashboard') route(); });
+        }
+      }, function () { /* the dashboard shows errors */ });
+    }
   }
 
   function refreshStatusbar() {
@@ -252,6 +261,29 @@
     if (p && (!p[2] || can(p[2]))) { e.preventDefault(); location.hash = '#/' + p[0]; }
   });
 
+  // ------------------------------------------------------------------ Minecraft EULA (first launch)
+  // Resolves true once the EULA is accepted.
+  function eulaPrompt(eula) {
+    var link = h('a', { href: 'https://aka.ms/MinecraftEULA', target: '_blank', rel: 'noopener noreferrer', text: 'Read the Minecraft EULA (aka.ms/MinecraftEULA)' });
+    if (!can('settings')) {
+      return dialog('Minecraft EULA', h('div', null,
+        h('p', { text: 'Accept the Minecraft EULA in your server directory to start the server.' }),
+        h('p', { class: 'muted', text: 'Your account can\'t accept it. Ask the server owner to log in and accept it.' }), link)).then(function () { return false; });
+    }
+    var agree = check('I have read and accept the Minecraft EULA', false);
+    return dialog('Accept the Minecraft EULA', h('div', null,
+      h('p', { class: 'big-note', text: 'Accept the Minecraft EULA in your server directory to start the server.' }),
+      h('p', { class: 'muted', text: 'Minecraft servers only run after the owner agrees to Mojang\'s End User License Agreement. Accepting writes eula=true to eula.txt in:' }),
+      h('p', null, h('code', { text: eula && eula.folder ? eula.folder : 'the server folder' })),
+      h('p', null, link), agree.el),
+      [{ text: 'Not now', value: false }, { text: 'Accept and continue', primary: true, value: function () { return agree.input.checked ? 'yes' : 'unticked'; } }]
+    ).then(function (v) {
+      if (v === 'unticked') { toast('Tick "I have read and accept the Minecraft EULA" first.', 'bad'); return eulaPrompt(eula); }
+      if (v !== 'yes') return false;
+      return run(api('POST', '/api/eula', { accept: true }), 'EULA accepted. You can start the server now.').then(function () { S.eulaNeeded = false; return true; });
+    });
+  }
+
   // ------------------------------------------------------------------ pages
   var VIEWS = {};
 
@@ -265,7 +297,8 @@
     if (can('power')) {
       [['start', 'Start', 'primary'], ['restart', 'Restart', ''], ['stop', 'Stop', ''], ['kill', 'Kill', 'danger']].forEach(function (b) {
         power.appendChild(h('button', { class: 'btn ' + b[2], onclick: function () {
-          var go = b[0] === 'kill' ? confirmBox('Kill the server?', 'Killing doesn\'t save the world. Only use it if Stop doesn\'t work.', true) : Promise.resolve(true);
+          var go = b[0] === 'kill' ? confirmBox('Kill the server?', 'Killing doesn\'t save the world. Only use it if Stop doesn\'t work.', true)
+            : (b[0] === 'start' || b[0] === 'restart') && S.eulaNeeded ? eulaPrompt(S.eulaInfo) : Promise.resolve(true);
           go.then(function (ok) { if (ok) run(api('POST', '/api/power', { action: b[0] })).then(load); });
         } }, b[1]));
       });
@@ -275,6 +308,8 @@
       box('Resources', res),
       box('Performance', perf, can('console.send') ? h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: function () { run(api('POST', '/api/perf', {}), 'Measuring...'); } }, 'Measure TPS now')) : null),
       box('Online players', players)));
+    var eulaBox = h('div');
+    main.insertBefore(eulaBox, main.firstChild);
     var howTo = box('How people join');
     main.appendChild(howTo);
 
@@ -282,6 +317,13 @@
     function load() {
       return api('GET', '/api/status').then(function (s) {
         S.serverState = s.server.state; S.players = s.server.players; S.perf = s.server.perf || S.perf;
+        S.eulaNeeded = !!(s.eula && s.eula.needed); S.eulaInfo = s.eula;
+        clear(eulaBox);
+        if (S.eulaNeeded) {
+          eulaBox.appendChild(h('div', { class: 'note bad row' },
+            h('span', { class: 'spacer', text: 'Accept the Minecraft EULA in your server directory to start the server.' }),
+            h('button', { class: 'btn primary', onclick: function () { eulaPrompt(s.eula).then(function (ok) { if (ok) load(); }); } }, can('settings') ? 'Accept the EULA' : 'More info')));
+        }
         refreshStatusbar();
         stateEl.textContent = s.server.state.toUpperCase();
         stateEl.className = 'big state-' + s.server.state;
@@ -797,11 +839,42 @@
       toast('Backing up... this can take a while for big worlds.');
       run(api('POST', '/api/backups', { what: what })).then(function (r) { toast('Saved ' + r.file, 'ok'); load(); });
     }
+    var autoOut = h('div');
+    main.appendChild(box('Automatic backups', autoOut));
+    function drawAuto(info) {
+      var a = info.settings;
+      var on = check('Make automatic backups', a.enabled);
+      var every = h('select', { 'aria-label': 'How often' });
+      info.presets.forEach(function (p) { every.appendChild(h('option', { value: String(p), text: 'Every ' + p + ' hours' })); });
+      every.appendChild(h('option', { value: 'custom', text: 'Custom...' }));
+      var custom = h('input', { type: 'number', min: 1, max: 168, step: 1, value: a.hours, 'aria-label': 'Hours between backups' });
+      var isPreset = info.presets.indexOf(a.hours) >= 0;
+      every.value = isPreset ? String(a.hours) : 'custom';
+      var customRow = h('label', { class: 'field' + (isPreset ? ' hidden' : '') }, h('span', { text: 'Hours between backups (1-168)' }), custom);
+      every.onchange = function () { customRow.classList.toggle('hidden', every.value !== 'custom'); if (every.value !== 'custom') custom.value = every.value; };
+      var what = h('select', { 'aria-label': 'What to back up' }, h('option', { value: 'world', text: 'The world (world, nether, end)' }), h('option', { value: 'full', text: 'Everything (whole server folder)' }));
+      what.value = a.what;
+      var keep = h('input', { type: 'number', min: 1, max: 200, step: 1, value: a.keep });
+      var used = check('Skip when nobody started the server since the last backup', a.onlyWhenUsed);
+      var save = h('button', { class: 'btn primary', onclick: function () {
+        var hours = every.value === 'custom' ? +custom.value : +every.value;
+        run(api('PUT', '/api/backups/auto', { enabled: on.input.checked, hours: hours, what: what.value, keep: +keep.value, onlyWhenUsed: used.input.checked }), 'Saved.').then(drawAuto);
+      } }, 'Save');
+      if (!can('backups')) save.disabled = true;
+      clear(autoOut).appendChild(h('div', null,
+        h('p', { class: 'muted', text: 'Automatic backups are named backup-auto-... and kept separately, so they never push out backups you made by hand.' }),
+        on.el, field('How often', every), customRow, field('What to back up', what), field('Keep this many automatic backups', keep), used.el,
+        h('p', { class: 'small' }, info.settings.enabled && info.next ? 'Next automatic backup: ' + when(info.next) : 'Automatic backups are off.',
+          info.last ? ' \u00b7 Last one: ' + when(info.last) : ''),
+        info.lastError ? h('p', { class: 'note bad', text: 'The last automatic backup failed: ' + info.lastError }) : null,
+        h('div', { class: 'row end' }, save)));
+    }
     function load() {
       api('GET', '/api/backups').then(function (d) {
+        if (d.auto) drawAuto(d.auto);
         clear(out).appendChild(d.items.length ? h('table', null, h('tr', null, h('th', { text: 'File' }), h('th', { text: 'Size' }), h('th', { class: 'hide-sm', text: 'Made' }), h('th')),
           d.items.map(function (b) {
-            return h('tr', null, h('td', { text: b.file }), h('td', { text: bytes(b.size) }), h('td', { class: 'hide-sm', text: when(b.created) }),
+            return h('tr', null, h('td', null, b.file, b.auto ? h('span', { class: 'tag', text: 'auto' }) : null), h('td', { text: bytes(b.size) }), h('td', { class: 'hide-sm', text: when(b.created) }),
               h('td', { class: 'row' }, h('a', { class: 'btn small', href: '/api/files/download?path=' + encodeURIComponent('/' + d.folder + '/' + b.file) }, 'Download'),
                 h('button', { class: 'btn small danger', onclick: function () { confirmBox('Delete backup?', b.file, true).then(function (ok) { if (ok) run(api('DELETE', '/api/backups/' + encodeURIComponent(b.file)), 'Deleted.').then(load); }); } }, 'Delete')));
           })) : h('div', { class: 'muted', text: d.busy ? 'A backup is running...' : 'No backups yet.' }));

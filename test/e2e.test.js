@@ -168,6 +168,80 @@ test('backups make a valid zip of the world', async function () {
   assert.strictEqual(zip.readEntry(f, 'eula.txt'), null);
 });
 
+test('first launch: the Minecraft EULA must be accepted before starting', async function () {
+  const saved = app.config.get('server').command;
+  app.config.update('server', { command: null });
+  app.config.data.server.command = null;
+  fs.writeFileSync(path.join(dir, 'eula.txt'), '#eula=true would be a comment\neula=false\n');
+  let r = await c.get('/api/status');
+  assert.deepStrictEqual([r.json.eula.accepted, r.json.eula.needed], [false, true]);
+  assert.strictEqual(r.json.eula.folder, dir);
+  r = await c.post('/api/power', { action: 'start' });
+  assert.strictEqual(r.status, 400);
+  assert.ok(/Accept the Minecraft EULA in your server directory to start the server/.test(r.json.error), r.json.error);
+  r = await c.post('/api/eula', { accept: false });
+  assert.strictEqual(r.status, 400);
+  r = await c.post('/api/eula', { accept: true });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.json.eula.accepted, true);
+  assert.ok(/^eula=true$/m.test(fs.readFileSync(path.join(dir, 'eula.txt'), 'utf8')));
+  r = await c.get('/api/status');
+  assert.strictEqual(r.json.eula.needed, false);
+  app.config.update('server', { command: saved });
+  // A custom start command never needs the prompt
+  fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=false\n');
+  r = await c.get('/api/status');
+  assert.strictEqual(r.json.eula.needed, false);
+  fs.writeFileSync(path.join(dir, 'eula.txt'), 'eula=true\n');
+});
+
+test('automatic backups: presets, custom hours, separate pruning, skip when unused', async function () {
+  let r = await c.get('/api/backups');
+  assert.deepStrictEqual(r.json.auto.presets, [5, 10, 24]);
+  assert.strictEqual(r.json.auto.settings.hours, 10);
+  assert.strictEqual(r.json.auto.settings.enabled, true);
+  for (const bad of [{ hours: 0 }, { hours: 169 }, { hours: 2.5 }, { hours: 'x' }, { keep: 0 }, { what: 'disk' }]) {
+    r = await c.put('/api/backups/auto', Object.assign({ enabled: true, hours: 5, what: 'world', keep: 2, onlyWhenUsed: true }, bad));
+    assert.strictEqual(r.status, 400, JSON.stringify(bad));
+  }
+  r = await c.put('/api/backups/auto', { enabled: true, hours: 7, what: 'world', keep: 2, onlyWhenUsed: true });
+  assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+  assert.strictEqual(r.json.settings.hours, 7);
+  const H = 3600000;
+  const now = Date.now();
+  // Not due yet
+  app.backups.saveAutoState({ last: now - 6 * H });
+  assert.strictEqual(await app.backups.autoTick(now), null);
+  // Due, but nobody used the server since: skipped, clock reset
+  app.backups.used = false;
+  app.backups.saveAutoState({ last: now - 8 * H });
+  assert.strictEqual(await app.backups.autoTick(now), null);
+  assert.strictEqual(app.backups.autoState().last, now);
+  // Due and used: makes backup-auto-world-*.zip, three times; only 2 are kept, manual ones untouched
+  const manualBefore = app.backups.list().items.filter(function (b) { return !b.auto; }).length;
+  for (let i = 0; i < 3; i++) {
+    app.backups.used = true;
+    app.backups.saveAutoState({ last: now - 8 * H });
+    const file = await app.backups.autoTick(now);
+    assert.ok(/^backup-auto-world-.+\.zip$/.test(file), String(file));
+    assert.ok(zip.readEntry(path.join(dir, 'backups', file), 'world/level.dat'));
+    await sleep(1100); // names have a seconds timestamp
+  }
+  const items = app.backups.list().items;
+  assert.strictEqual(items.filter(function (b) { return b.auto; }).length, 2);
+  assert.strictEqual(items.filter(function (b) { return !b.auto; }).length, manualBefore);
+  r = await c.get('/api/backups');
+  assert.ok(r.json.auto.last);
+  assert.ok(r.json.auto.next > now);
+  // Off means off
+  await c.put('/api/backups/auto', { enabled: false, hours: 24, what: 'world', keep: 2, onlyWhenUsed: true });
+  app.backups.used = true;
+  app.backups.saveAutoState({ last: now - 100 * H });
+  assert.strictEqual(await app.backups.autoTick(now), null);
+  r = await c.get('/api/backups');
+  assert.strictEqual(r.json.auto.next, null);
+});
+
 test('settings hide secrets; roles limit access', async function () {
   let r = await c.get('/api/properties');
   assert.notStrictEqual(r.json.properties.find(function (p) { return p.key === 'rcon.password'; }).value, 'secret');

@@ -49,7 +49,7 @@ public final class EdxTerminalClient implements ClientModInitializer {
         config = ModConfig.load(FabricLoader.getInstance().getConfigDir().resolve("edx-screen-terminal.json"));
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("edx_screen_terminal", "main"));
-        openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.edx_screen_terminal.open", InputConstants.Type.KEYSYM, Keys.J, category));
+        openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.edx_screen_terminal.open", InputConstants.KEY_J, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openKey.consumeClick()) {

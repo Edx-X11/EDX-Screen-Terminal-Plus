@@ -185,12 +185,7 @@ public final class HostScreen extends Screen {
 
     /** The "open to other players" scope (LAN, which UPnP then extends to the internet). */
     static MinecraftServer.MultiplayerScope lanScope() {
-        MinecraftServer.MultiplayerScope[] all = MinecraftServer.MultiplayerScope.values();
-        for (MinecraftServer.MultiplayerScope v : all) {
-            String n = v.name().toUpperCase(java.util.Locale.ROOT);
-            if (n.contains("LAN") || n.contains("PUBLIC") || n.contains("OPEN")) return v;
-        }
-        return all[all.length - 1];
+        return MinecraftServer.MultiplayerScope.LAN;
     }
 
     /** 100.64.0.0/10 is the shared range providers use for carrier-grade NAT. */
