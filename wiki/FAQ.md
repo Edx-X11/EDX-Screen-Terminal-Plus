@@ -18,6 +18,12 @@ Yes. Run it from the server folder and it copies your start script's settings. I
 - **Plugins** work on Paper, Spigot and Purpur. **Mods** work on Fabric.
 - **Forge and NeoForge** run as custom jars, but the mod browser is Fabric-only for now.
 
+**"This server's panel is already open in another window" when I start it?**
+The old panel window is still running, for example after you copied new files into the server folder.
+- **From 2.1.1:** the new window offers to stop the old one for you (the Minecraft server is saved and stopped safely first), then starts.
+- **From an older window:** close it (Ctrl+C in it), and the new window starts by itself as soon as the old one has gone.
+- **"Port 25580 is used by another program":** something else has the port; start the panel with `--port 25590`.
+
 **Can several servers run on one PC?**
 Yes. Run one panel per server folder, each with its own `--port`.
 

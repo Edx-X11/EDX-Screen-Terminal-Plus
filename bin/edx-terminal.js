@@ -44,12 +44,13 @@ function parseArgs(argv) {
   return out;
 }
 
-const BANNER = [
-  '\u2554\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2557',
-  '\u2551  E_DX SCREEN TERMINAL PLUS  v' + util.VERSION + '                 \u2551',
-  '\u2551  Minecraft server control  \u00b7  by EDX_X11      \u2551',
-  '\u255a\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u255d'
-].join('\n');
+// The box is measured, so it stays square whatever the version number is
+const BANNER = (function () {
+  const lines = ['E_DX SCREEN TERMINAL PLUS  v' + util.VERSION, 'Minecraft server control  \u00b7  by EDX_X11'];
+  const w = Math.max.apply(null, lines.map(function (l) { return l.length; })) + 4;
+  const bar = new Array(w + 1).join('\u2550');
+  return ['\u2554' + bar + '\u2557'].concat(lines.map(function (l) { return '\u2551  ' + l + new Array(w - l.length - 1).join(' ') + '\u2551'; }), ['\u255a' + bar + '\u255d']).join('\n');
+})();
 
 // Opens the panel in its own window (no tabs or address bar) using Edge, Chrome or
 // Chromium if one is installed, otherwise the normal browser.
@@ -125,6 +126,75 @@ function makeLauncher(serverDir) {
   return file;
 }
 
+function ask(question) {
+  const rl = require('readline').createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise(function (resolve) { rl.question(question, function (a) { rl.close(); resolve(String(a || '').trim()); }); });
+}
+
+// Asks whatever is listening on the panel port whether it is an E_DX panel. Resolves to its
+// /api/state answer, or null.
+function probePanel(port) {
+  function tryScheme(mod) {
+    return new Promise(function (resolve) {
+      const req = mod.get({ host: '127.0.0.1', port: port, path: '/api/state', rejectUnauthorized: false, timeout: 2500 }, function (res) {
+        let d = '';
+        res.setEncoding('utf8');
+        res.on('data', function (c) { if (d.length < 65536) d += c; });
+        res.on('end', function () { try { const j = JSON.parse(d); resolve(j && j.version ? j : null); } catch (e) { resolve(null); } });
+      });
+      req.on('timeout', function () { req.destroy(); });
+      req.on('error', function () { resolve(null); });
+    });
+  }
+  return tryScheme(require('https')).then(function (r) { return r || tryScheme(require('http')); });
+}
+
+function askHandover(lock) {
+  return new Promise(function (resolve) {
+    const body = JSON.stringify({ token: lock.token });
+    const mod = require(lock.https ? 'https' : 'http');
+    const req = mod.request({ host: '127.0.0.1', port: lock.port, path: '/api/handover', method: 'POST', rejectUnauthorized: false, timeout: 5000,
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } }, function (res) { res.resume(); resolve(res.statusCode === 200); });
+    req.on('timeout', function () { req.destroy(); });
+    req.on('error', function () { resolve(false); });
+    req.end(body);
+  });
+}
+
+// Starts the panel. If its port is taken by another panel window (for example the old one after
+// copying in new files), offers to stop that one and take over, or waits for it to be closed.
+async function startOrTakeOver(app) {
+  const port = app.config.get('panel').port;
+  try { return await app.start(); } catch (e) { if (e.code !== 'EADDRINUSE') throw e; }
+  const other = await probePanel(port);
+  if (!other) {
+    console.error('\n  Port ' + port + ' is used by another program. Close it, or start the panel on another port with --port 25590.');
+    process.exit(1);
+  }
+  let lock = null;
+  try { lock = JSON.parse(fs.readFileSync(app.lockFile(), 'utf8')); } catch (e) { /* none, or an older panel */ }
+  const interactive = process.stdin.isTTY;
+  console.log('\n  This server\'s panel is already open in another window (E_DX SCREEN TERMINAL PLUS v' + other.version + ', port ' + port + ').');
+  if (lock && lock.token && lock.port === port) {
+    const yes = !interactive || /^(y|yes|)$/i.test(await ask('  Stop that window and use this one? The Minecraft server is saved and stopped safely first. [Y/n] '));
+    if (!yes) { console.log('  Left it running. Use that window, or open https://localhost:' + port + '/'); process.exit(0); }
+    if (!(await askHandover(lock))) console.log('  The other window didn\'t answer. Close it yourself (Ctrl+C in it); this one starts as soon as it has.');
+    else console.log('  Asked it to stop. Waiting for it (this can take a minute while the server saves)...');
+  } else if (interactive) {
+    console.log('  Close that window (press Ctrl+C in it: a running server is stopped safely first).');
+    console.log('  This one starts by itself as soon as the other has closed. (Press Ctrl+C here to give up.)');
+  } else {
+    console.error('  Close it first, or start this one on another port with --port 25590.');
+    process.exit(1);
+  }
+  const until = Date.now() + 15 * 60 * 1000;
+  while (Date.now() < until) {
+    await new Promise(function (r) { setTimeout(r, 1500); });
+    try { const p = await app.start(); console.log('  The other window has closed. Starting here.'); return p; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; }
+  }
+  throw new Error('the other panel window is still running after 15 minutes');
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.version) { console.log(util.VERSION); return; }
@@ -166,9 +236,8 @@ async function main() {
   const app = new App(serverDir, { port: args.port, host: args.host, https: args.https });
   if (app.config.importedFrom) console.log('  Copied your start settings from ' + app.config.importedFrom + '.');
   let port;
-  try { port = await app.start(); } catch (e) {
-    if (e.code === 'EADDRINUSE') console.error('\n  Port ' + app.config.get('panel').port + ' is already in use. Is the panel already running? Use --port to pick another.');
-    else console.error('\n  Couldn\'t start: ' + e.message);
+  try { port = await startOrTakeOver(app); } catch (e) {
+    console.error('\n  Couldn\'t start: ' + e.message);
     process.exit(1);
   }
   const scheme = app.tls ? 'https' : 'http';
@@ -207,6 +276,14 @@ async function main() {
       child.on('exit', function (code) { process.exit(code === null ? 1 : code); });
     });
   });
+
+  // A newer window for this server asked this one to step aside
+  app.onHandover = function () {
+    if (stopping) return;
+    stopping = true;
+    console.log('\n  A new panel window for this server is taking over. Stopping this one (the server is stopped safely first)...');
+    app.stop().then(function () { console.log('  Stopped. You can close this window.'); process.exit(0); }, function () { process.exit(1); });
+  };
 
   let stopping = false;
   function shutdown() {

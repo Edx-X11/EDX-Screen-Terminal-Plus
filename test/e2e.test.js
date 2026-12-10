@@ -320,6 +320,25 @@ test('FTPS works when curl is available', async function () {
   assert.ok(/eula=true/.test(r.out));
 });
 
+test('a new panel window can take over only with the secret in panel.lock', async function () {
+  const lock = JSON.parse(fs.readFileSync(app.lockFile(), 'utf8'));
+  assert.strictEqual(lock.pid, process.pid);
+  assert.strictEqual(lock.port, app.port);
+  assert.ok(lock.token && lock.token.length > 30);
+  let asked = 0;
+  app.onHandover = function () { asked++; };
+  let r = await c.post('/api/handover', { token: 'wrong' });
+  assert.strictEqual(r.status, 403);
+  r = await c.post('/api/handover', {});
+  assert.strictEqual(r.status, 403);
+  r = await c.post('/api/handover', { token: lock.token });
+  assert.strictEqual(r.status, 200);
+  await new Promise(function (res) { setTimeout(res, 300); });
+  assert.strictEqual(asked, 1);
+  app.onHandover = null;
+});
+
 test('panel shuts down cleanly', async function () {
   await app.stop();
+  assert.ok(!fs.existsSync(app.lockFile()), 'the lock is removed on exit');
 });
