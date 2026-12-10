@@ -1,14 +1,29 @@
 {
-  "name": "nodejs",
+  "name": "@edx-x11/webterminal-concept",
   "version": "1.0.0",
-  "description": "",
+  "description": "A web-based terminal built with Node.js and Express",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "test": "node --test"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Edx-X11/WebTerminal-Concept.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "terminal",
+    "express",
+    "web"
+  ],
+  "author": "EDX",
+  "license": "MIT",
   "dependencies": {
     "@types/node": "^18.0.6",
     "express": "^4.19.2",
