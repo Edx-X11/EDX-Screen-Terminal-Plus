@@ -17,7 +17,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -50,11 +49,11 @@ public final class EdxTerminalClient implements ClientModInitializer {
         config = ModConfig.load(FabricLoader.getInstance().getConfigDir().resolve("edx-screen-terminal.json"));
 
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("edx_screen_terminal", "main"));
-        openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.edx_screen_terminal.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, category));
+        openKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.edx_screen_terminal.open", InputConstants.Type.KEYSYM, Keys.J, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openKey.consumeClick()) {
-                client.setScreen(new TerminalScreen(client.gui.screen()));
+                client.gui.setScreen(new TerminalScreen(client.gui.screen()));
             }
         });
 
@@ -62,7 +61,7 @@ public final class EdxTerminalClient implements ClientModInitializer {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (screen instanceof PauseScreen && client.hasSingleplayerServer()) {
                 Screens.getWidgets(screen).add(Button.builder(Component.translatable("edx_screen_terminal.host.button"),
-                        b -> client.setScreen(new HostScreen(screen))).bounds(4, 4, 120, 20).build());
+                        b -> client.gui.setScreen(new HostScreen(screen))).bounds(4, 4, 120, 20).build());
             }
         });
 

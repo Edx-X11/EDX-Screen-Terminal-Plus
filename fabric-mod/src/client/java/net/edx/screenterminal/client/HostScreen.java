@@ -9,7 +9,7 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.GameType;
+import net.minecraft.server.MinecraftServer;
 
 import java.io.IOException;
 import java.net.Inet4Address;
@@ -146,8 +146,7 @@ public final class HostScreen extends Screen {
         c.hostUseUpnp = useUpnp;
         c.hostAllowCheats = cheats;
         c.save();
-        GameType mode = minecraft.gameMode.getPlayerMode();
-        if (!s.publishServer(mode, cheats, port)) {
+        if (!s.publishServer(lanScope(), cheats, port)) {
             say("Couldn't open on port " + port + ". Something else may be using it; try another port.", true);
             return;
         }
@@ -184,6 +183,16 @@ public final class HostScreen extends Screen {
         init();
     }
 
+    /** The "open to other players" scope (LAN, which UPnP then extends to the internet). */
+    static MinecraftServer.MultiplayerScope lanScope() {
+        MinecraftServer.MultiplayerScope[] all = MinecraftServer.MultiplayerScope.values();
+        for (MinecraftServer.MultiplayerScope v : all) {
+            String n = v.name().toUpperCase(java.util.Locale.ROOT);
+            if (n.contains("LAN") || n.contains("PUBLIC") || n.contains("OPEN")) return v;
+        }
+        return all[all.length - 1];
+    }
+
     /** 100.64.0.0/10 is the shared range providers use for carrier-grade NAT. */
     static boolean isCgnat(String ip) {
         String[] p = ip.split("\\.");
@@ -214,7 +223,7 @@ public final class HostScreen extends Screen {
 
     @Override
     public void onClose() {
-        if (minecraft != null) minecraft.setScreen(parent);
+        if (minecraft != null) minecraft.gui.setScreen(parent);
     }
 
     @Override

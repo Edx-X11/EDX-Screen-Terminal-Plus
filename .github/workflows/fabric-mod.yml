@@ -71,7 +71,7 @@ jobs:
                    net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.input.KeyEvent net.minecraft.client.Minecraft \
                    net.minecraft.client.server.IntegratedServer net.minecraft.client.multiplayer.MultiPlayerGameMode \
                    net.minecraft.client.KeyboardHandler net.minecraft.client.gui.Gui net.minecraft.resources.Identifier \
-                   net.minecraft.client.gui.components.Button net.minecraft.client.gui.Font net.minecraft.util.FormattedCharSequence; do
+                   net.minecraft.client.gui.components.Button net.minecraft.client.gui.Font net.minecraft.util.FormattedCharSequence 'net.minecraft.server.MinecraftServer$MultiplayerScope' com.mojang.blaze3d.platform.InputConstants net.minecraft.client.gui.components.AbstractWidget; do
             probe "$C"
           done
           for J in $(echo "$JARS" | grep -iE 'fabric-(key|screen|lifecycle)'); do

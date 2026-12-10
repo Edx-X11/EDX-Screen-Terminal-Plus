@@ -9,7 +9,6 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
@@ -362,14 +361,14 @@ public final class TerminalScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        boolean enter = key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER;
+        boolean enter = key == Keys.ENTER || key == Keys.KP_ENTER;
         if (mode == Mode.MAIN && commandBox != null && commandBox.isFocused()) {
             if (enter) {
                 sendCommand();
                 return true;
             }
-            if ((key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN) && !history.isEmpty()) {
-                if (key == GLFW.GLFW_KEY_UP) historyPos = historyPos < 0 ? history.size() - 1 : Math.max(0, historyPos - 1);
+            if ((key == Keys.UP || key == Keys.DOWN) && !history.isEmpty()) {
+                if (key == Keys.UP) historyPos = historyPos < 0 ? history.size() - 1 : Math.max(0, historyPos - 1);
                 else historyPos = historyPos < 0 ? -1 : historyPos + 1;
                 if (historyPos >= history.size()) historyPos = -1;
                 commandBox.setValue(historyPos < 0 ? "" : history.get(historyPos));
@@ -380,8 +379,8 @@ public final class TerminalScreen extends Screen {
             login();
             return true;
         }
-        if (mode == Mode.MAIN && (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN)) {
-            scrollBy(key == GLFW.GLFW_KEY_PAGE_UP ? visibleLines() - 1 : -(visibleLines() - 1));
+        if (mode == Mode.MAIN && (key == Keys.PAGE_UP || key == Keys.PAGE_DOWN)) {
+            scrollBy(key == Keys.PAGE_UP ? visibleLines() - 1 : -(visibleLines() - 1));
             return true;
         }
         return super.keyPressed(event);
@@ -413,7 +412,7 @@ public final class TerminalScreen extends Screen {
     @Override
     public void onClose() {
         polling = false;
-        if (minecraft != null) minecraft.setScreen(parent);
+        if (minecraft != null) minecraft.gui.setScreen(parent);
     }
 
     @Override
