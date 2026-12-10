@@ -8,6 +8,8 @@ It does two things:
 
 Both use the E_DX rose colours, the same as the panel and the EDX Live Weather apps.
 
+![Server Terminal](https://raw.githubusercontent.com/Edx-X11/EDX-Screen-Terminal-Plus/main/docs/screenshots/mod-terminal.png)
+
 ## Install
 1. Install **Fabric Loader 0.20.1 or newer** for Minecraft 26.3, and **Fabric API**.
 2. Put `edx-screen-terminal-fabric-<version>.jar` in `.minecraft/mods`. Get it from the release, or from the **Fabric mod** workflow's artifacts on GitHub.

@@ -137,7 +137,12 @@ Backups are ordinary `.zip` files in `backups/`. Download them from the Backups 
 
 ## The Fabric mod
 
-![The Fabric mod: Server Terminal](docs/screenshots/mod-terminal.png)
+| | |
+|---|---|
+| ![Server Terminal in Minecraft](docs/screenshots/mod-terminal.png) | ![Host for friends](docs/screenshots/mod-host.png) |
+| **Server Terminal** (J): the live console in game | **Host for friends**: the address to give out |
+
+*(Screenshots from the automatic in-game test.)*
 
 - **Server Terminal (press J):** log in to your panel, using the same accounts and roles as the web panel. You get:
   - Start / Stop / Restart

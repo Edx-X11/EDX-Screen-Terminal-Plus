@@ -56,6 +56,7 @@ public final class TerminalScreen extends Screen {
     private int historyPos = -1;
     private volatile boolean polling;
     private int tick;
+    private final java.util.Map<String, Button> powerButtons = new java.util.HashMap<>();
 
     public TerminalScreen(Screen parent) {
         super(Component.translatable("edx_screen_terminal.title"));
@@ -134,9 +135,11 @@ public final class TerminalScreen extends Screen {
         boolean send = me != null && me.can("console.send");
         int x = PAD + 6;
         String[][] buttons = { { "Start", "start" }, { "Stop", "stop" }, { "Restart", "restart" } };
+        powerButtons.clear();
         for (String[] b : buttons) {
             Button btn = Button.builder(Component.literal(b[0]), w -> power(b[1])).bounds(x, 22, 54, 18).build();
             btn.active = power;
+            powerButtons.put(b[1], btn);
             addRenderableWidget(btn);
             x += 58;
         }
@@ -407,6 +410,20 @@ public final class TerminalScreen extends Screen {
     public void tick() {
         super.tick();
         tick++;
+        if (mode == Mode.MAIN && me != null) {
+            // Only the buttons that make sense right now, like the web panel
+            boolean power = me.can("power");
+            String st = status.state;
+            boolean up = "running".equals(st) || "starting".equals(st);
+            setActive("start", power && !up && !"stopping".equals(st));
+            setActive("stop", power && up);
+            setActive("restart", power && up);
+        }
+    }
+
+    private void setActive(String action, boolean on) {
+        Button b = powerButtons.get(action);
+        if (b != null) b.active = on;
     }
 
     @Override

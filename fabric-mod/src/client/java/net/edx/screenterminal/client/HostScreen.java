@@ -99,7 +99,8 @@ public final class HostScreen extends Screen {
                 addRenderableWidget(Button.builder(Component.literal("Copy internet address"), b -> copy(sharedPublic + ":" + sharedPort)).bounds(x, by, w / 2 - 2, 20).build());
             }
             if (sharedLan != null) {
-                addRenderableWidget(Button.builder(Component.literal("Copy home address"), b -> copy(sharedLan + ":" + sharedPort)).bounds(x + w / 2 + 2, by, w / 2 - 2, 20).build());
+                int bx = sharedPublic != null ? x + w / 2 + 2 : x, bw = sharedPublic != null ? w / 2 - 2 : w;
+                addRenderableWidget(Button.builder(Component.literal("Copy home address"), b -> copy(sharedLan + ":" + sharedPort)).bounds(bx, by, bw, 20).build());
             }
             if (EdxTerminalClient.upnp().hasMappings()) {
                 addRenderableWidget(Button.builder(Component.literal("Remove the router forward now"), b -> {
@@ -173,7 +174,7 @@ public final class HostScreen extends Screen {
         sharedLan = lanAddress();
         sharedPublic = null;
         routerNote = useUpnp ? "Asking your router to forward port " + port + "..." : "Router forward is off: forward TCP port " + port + " by hand for friends outside your home.";
-        say("Your world is open on port " + port + ".", false);
+        say("Friends can join now: give them the address above.", false);
         if (useUpnp) {
             busy = true;
             EdxTerminalClient.background("upnp", () -> {
