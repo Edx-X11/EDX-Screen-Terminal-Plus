@@ -408,6 +408,7 @@
       case 'whitelist-remove': cmd = 'whitelist remove ' + name; break;
       case 'whitelist-on': cmd = 'whitelist on'; break;
       case 'whitelist-off': cmd = 'whitelist off'; break;
+      case 'list': cmd = 'list'; break;
       case 'op': cmd = 'op ' + name; break;
       case 'deop': cmd = 'deop ' + name; break;
       case 'kick': cmd = 'kick ' + name + (reason ? ' ' + reason : ''); break;
@@ -438,6 +439,27 @@
     send(cmd, W.me.name);
     return { ok: true, command: cmd };
   });
+  on('POST', /^\/api\/commands\/scan$/, 'console.send', function () {
+    if (W.state !== 'running') fail(409, 'Start the server first: the list comes from the running server.');
+    send('help', 'panel: reading the command list');
+    var c = commands();
+    [['ajleaderboards', 'Commands for ajLeaderboards'], ['crates', 'Opens the crates menu.'], ['imageframe', 'Places images in item frames.']].forEach(function (x) {
+      if (!c.commands.some(function (y) { return y.name === x[0]; })) c.commands.push({ name: x[0], source: 'Server', description: x[1], usage: '/' + x[0], aliases: [], fromServer: true });
+    });
+    c.commands.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    c.scannedAt = now(); c.scannedCount = c.commands.length;
+    return Object.assign({ count: c.commands.length }, c);
+  });
+  var UPD = { channel: 'release', auto: true, checkHours: 6 }, updLast = null;
+  function updInfo() { return { settings: clone(UPD), version: VERSION, commit: null, channel: 'release', fromGit: false, last: updLast, busy: false, serverRunning: W.state !== 'stopped' }; }
+  on('GET', /^\/api\/updates$/, 'settings', updInfo);
+  on('PUT', /^\/api\/updates$/, 'settings', function (b) { UPD = { channel: b.channel, auto: b.auto !== false, checkHours: +b.checkHours || 6 }; return updInfo(); });
+  on('POST', /^\/api\/updates\/check$/, 'settings', function () {
+    updLast = UPD.channel === 'off' ? { channel: 'off', available: false, checkedAt: now() }
+      : { channel: UPD.channel, available: false, checkedAt: now(), version: VERSION, url: 'https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/releases' };
+    return updInfo();
+  });
+  on('POST', /^\/api\/updates\/apply$/, 'settings', function () { fail(409, 'You already have the newest version. (In the demo nothing is installed.)'); });
   on('GET', /^\/api\/properties$/, 'settings', function () { return { properties: clone(W.props), running: W.state === 'running' }; });
   on('PUT', /^\/api\/properties$/, 'settings', function (b) {
     var ch = b.changes || {}; Object.keys(ch).forEach(function (k) { W.props.forEach(function (p) { if (p.key === k && !p.secret) p.value = String(ch[k]); }); });
@@ -547,12 +569,26 @@
     log('plugin installed', { by: W.me.name, file: file });
     return { ok: true, file: file, needsRestart: true };
   });
-  on('GET', /^\/api\/plugins\/updates$/, 'plugins', function () {
-    return { updates: W.plugins.filter(function (p) { return p.name === 'LuckPerms'; }).map(function (p) { return { file: p.file, current: p.version, latest: '5.5.18' }; }),
-      unknown: W.plugins.filter(function (p) { return p.name === 'Essentials'; }).map(function (p) { return p.file; }) };
+  on('GET', /^\/api\/plugins\/updates(\?|$)/, 'plugins', function (b, url) {
+    var items;
+    if (q(url, 'target') === 'datapacks') {
+      items = W.datapacks.map(function (d) {
+        return d.folder ? { file: d.file, name: d.file, current: null, source: 'unknown', status: 'local', latest: null, url: null, canUpdate: false }
+          : { file: d.file, name: d.file, current: '2.5.1', source: 'modrinth', status: 'update', latest: '2.5.6', url: 'https://modrinth.com/', canUpdate: true };
+      });
+    } else {
+      items = W.plugins.map(function (p) {
+        if (p.name === 'LuckPerms') return { file: p.file, name: p.name, current: p.version, source: 'modrinth', status: p.version === '5.5.18' ? 'current' : 'update', latest: '5.5.18', url: 'https://modrinth.com/plugin/luckperms', canUpdate: p.version !== '5.5.18' };
+        if (p.name === 'Essentials') return { file: p.file, name: p.name, current: p.version, source: 'spigot-name', status: 'maybe', latest: '2.22.2', url: 'https://www.spigotmc.org/resources/', canUpdate: false, note: 'Matched by name on SpigotMC. Check the page before updating.' };
+        if (p.name === 'spark' || p.name === 'Chunky') return { file: p.file, name: p.name, current: p.version, source: 'modrinth', status: 'current', latest: p.version, url: 'https://modrinth.com/', canUpdate: false };
+        return { file: p.file, name: p.name, current: p.version, source: 'unknown', status: 'unknown', latest: null, url: null, canUpdate: false };
+      });
+    }
+    return { items: items, updates: items.filter(function (i) { return i.status === 'update'; }), unknown: [] };
   });
   on('POST', /^\/api\/plugins\/update$/, 'plugins', function (b) {
     W.plugins.forEach(function (p) { if (p.file === b.file) { p.version = '5.5.18'; p.file = p.file.replace('5.5.17', '5.5.18'); } });
+    W.datapacks.forEach(function (d) { if (d.file === b.file) d.description = 'Updated to 2.5.6'; });
     return { ok: true, file: b.file };
   });
   on('POST', /^\/api\/plugins\/toggle$/, 'plugins', function (b) { W.plugins.forEach(function (p) { if (p.file === b.file) p.enabled = !!b.enable; }); return { ok: true }; });

@@ -194,6 +194,20 @@ async function main() {
     else openBrowser(scheme + '://localhost:' + port + '/');
   }
 
+  // After an update the panel restarts itself with the new files, in this same window
+  app.updater.on('restart', function (r) {
+    console.log('\n  Updated to ' + r.version + '. Restarting the panel...\n');
+    stopping = true;
+    app.stop().then(function () {
+      const argv = [process.argv[1], serverDir, '--no-open'].concat(process.argv.slice(2).filter(function (a) {
+        return a !== '--app' && path.resolve(a) !== serverDir;
+      }));
+      const child = require('child_process').spawn(process.execPath, argv, { stdio: 'inherit' });
+      ['SIGINT', 'SIGTERM', 'SIGBREAK'].forEach(function (sig) { process.removeAllListeners(sig); try { process.on(sig, function () { /* the new panel handles it */ }); } catch (e) { /* not on this OS */ } });
+      child.on('exit', function (code) { process.exit(code === null ? 1 : code); });
+    });
+  });
+
   let stopping = false;
   function shutdown() {
     if (stopping) { console.log('Forcing exit.'); process.exit(1); }

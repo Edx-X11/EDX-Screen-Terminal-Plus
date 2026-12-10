@@ -37,6 +37,9 @@ The status bar at the bottom shows the state, player count and the latest TPS/MS
 
 ## Commands page
 
+**Read all commands from the server** (the server must be running) runs `/help` on the server and adds every command it lists. That includes plugins that create their commands in code, so they never appear in a `plugin.yml`. The panel also does this by itself about 20 seconds after the server starts, whenever plugins were added or changed since the last read. The result is remembered in `.edx-terminal/server-commands.json`, and it feeds the console's autocomplete too.
+
+
 Lists every known command, with its usage, aliases and which plugin it comes from. **Use** puts it into the console box.
 
 ## Themes
