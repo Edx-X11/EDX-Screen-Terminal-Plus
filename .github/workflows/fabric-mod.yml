@@ -1,0 +1,109 @@
+# Builds and tests the Fabric client mod (Minecraft 26.3, Java 25).
+name: Fabric mod
+
+on:
+  push:
+    branches: [main]
+    paths: ['fabric-mod/**', 'lib/**', 'test/**', '.github/workflows/fabric-mod.yml']
+  pull_request:
+    paths: ['fabric-mod/**', 'lib/**', 'test/**', '.github/workflows/fabric-mod.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fabric-mod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start a test panel for the integration test
+        run: |
+          node ../test/panel-for-mod.js 25611 > /tmp/panel.log 2>&1 &
+          for i in $(seq 1 40); do grep -q READY /tmp/panel.log && break; sleep 0.5; done
+          cat /tmp/panel.log
+          echo "EDX_PANEL_URL=https://127.0.0.1:25611" >> "$GITHUB_ENV"
+      - name: Build and test
+        run: ./gradlew build --stacktrace
+      - name: Show test results
+        if: always()
+        run: |
+          for f in build/test-results/test/*.xml; do [ -f "$f" ] && grep -oE '<testsuite [^>]*' "$f"; done
+          grep -l "<failure" build/test-results/test/*.xml 2>/dev/null | xargs -r cat
+      - name: Check the mod jar
+        run: |
+          ls -l build/libs
+          JAR=$(ls build/libs/*.jar | grep -v sources)
+          unzip -p "$JAR" fabric.mod.json
+          unzip -l "$JAR" | grep -E "EdxTerminalClient|PanelClient|en_us.json|icon.png"
+          # 26.x is unobfuscated: no intermediary names may appear
+          ! (unzip -o -q "$JAR" -d /tmp/modjar && grep -raoE "class_[0-9]{3,}|method_[0-9]{4,}" /tmp/modjar | head -1 | grep .)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: edx-screen-terminal-fabric
+          path: fabric-mod/build/libs/*.jar
+      - name: In-game test (a real Minecraft client on a virtual screen)
+        timeout-minutes: 20
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          MESA_GL_VERSION_OVERRIDE: '4.6'
+          MESA_GLSL_VERSION_OVERRIDE: '460'
+        run: |
+          # apt mirrors are sometimes briefly out of step: try a few times
+          for i in 1 2 3 4; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers libvulkan1 vulkan-tools > /dev/null && break
+            echo "apt failed, retrying in 20s"; sleep 20
+          done
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" glxinfo -B | head -20 || true
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest --stacktrace
+      - name: Print in-game screenshots (base64, for reviewing from the log)
+        if: always()
+        run: |
+          find build/run -name '*.png' -path '*screenshot*' | sort | while read -r f; do
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 50000 "$f"; echo "SHOT-END"
+          done
+      - name: Save in-game screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: in-game-test
+          path: |
+            fabric-mod/build/run/clientGameTest/screenshots/
+            fabric-mod/build/run/clientGameTest/logs/latest.log
+          if-no-files-found: ignore
+      - name: Minecraft and Fabric API signatures (for fixing build errors)
+        if: failure()
+        run: |
+          set +e
+          JARS=$(find ~/.gradle/caches .gradle -name '*.jar' 2>/dev/null | grep -iE 'minecraft|fabric-(key|screen|lifecycle|api-base|client-gametest)')
+          echo "$JARS" | grep -iE 'minecraft' | head -20
+          probe() {
+            F="$(echo "$1" | tr . /).class"
+            for J in $JARS; do
+              if unzip -l "$J" "$F" > /dev/null 2>&1; then echo "===== $1 ($J)"; javap -cp "$J" -public "$1"; return; fi
+            done
+            echo "===== $1 NOT FOUND"
+          }
+          for C in net.minecraft.client.KeyMapping 'net.minecraft.client.KeyMapping$Category' net.minecraft.client.gui.screens.Screen \
+                   net.minecraft.client.gui.components.EditBox 'net.minecraft.client.gui.components.EditBox$TextFormatter' \
+                   net.minecraft.client.gui.GuiGraphicsExtractor net.minecraft.client.input.KeyEvent net.minecraft.client.Minecraft \
+                   net.minecraft.client.server.IntegratedServer net.minecraft.client.multiplayer.MultiPlayerGameMode \
+                   net.minecraft.client.KeyboardHandler net.minecraft.client.gui.Gui net.minecraft.resources.Identifier \
+                   net.minecraft.client.gui.components.Button net.minecraft.client.gui.Font net.minecraft.util.FormattedCharSequence 'net.minecraft.server.MinecraftServer$MultiplayerScope' com.mojang.blaze3d.platform.InputConstants net.minecraft.client.gui.components.AbstractWidget; do
+            probe "$C"
+          done
+          for J in $(echo "$JARS" | grep -iE 'fabric-(client-gametest)'); do
+            echo "===== classes in $J"; unzip -l "$J" | grep -oE 'net/fabricmc/fabric/api/[^ ]+\.class' | head -40
+            for K in $(unzip -l "$J" | grep -oE 'net/fabricmc/fabric/api/[^ $]+\.class' | sed 's/\.class$//; s#/#.#g'); do javap -cp "$J" -public "$K"; done
+          done

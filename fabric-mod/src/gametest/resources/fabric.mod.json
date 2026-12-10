@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "edx-screen-terminal-gametest",
+  "version": "1.0.0",
+  "name": "E_DX SCREEN TERMINAL PLUS in-game tests",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["net.edx.screenterminal.gametest.ScreensGameTest"]
+  },
+  "depends": { "edx-screen-terminal": "*" }
+}
