@@ -280,7 +280,7 @@
     ).then(function (v) {
       if (v === 'unticked') { toast('Tick "I have read and accept the Minecraft EULA" first.', 'bad'); return eulaPrompt(eula); }
       if (v !== 'yes') return false;
-      return run(api('POST', '/api/eula', { accept: true }), 'EULA accepted. You can start the server now.').then(function () { S.eulaNeeded = false; return true; });
+      return run(api('POST', '/api/eula', { accept: true }), 'EULA accepted. You can start the server now.').then(function () { S.eulaNeeded = false; S.eulaAcceptedAt = Date.now(); return true; });
     });
   }
 
@@ -317,7 +317,7 @@
     function load() {
       return api('GET', '/api/status').then(function (s) {
         S.serverState = s.server.state; S.players = s.server.players; S.perf = s.server.perf || S.perf;
-        S.eulaNeeded = !!(s.eula && s.eula.needed); S.eulaInfo = s.eula;
+        S.eulaNeeded = !!(s.eula && s.eula.needed) && !(S.eulaAcceptedAt && Date.now() - S.eulaAcceptedAt < 15000); S.eulaInfo = s.eula; // a refresh that started before accepting can arrive late
         clear(eulaBox);
         if (S.eulaNeeded) {
           eulaBox.appendChild(h('div', { class: 'note bad row' },

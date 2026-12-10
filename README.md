@@ -21,6 +21,8 @@ It's inspired by Multicraft (the main inspiration) and Crafty Controller, and by
         T E R M I N A L   P L U S
 ```
 
+**[Try the click-through demo](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/demo/)**: the real panel with a pretend server, right in your browser. Project page: [edx-x11.github.io/EDX-Screen-Terminal-Plus](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/).
+
 **The full guide is the [wiki](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki).** It covers every page and setting, internet access, security, FTP, the API, the Fabric mod and troubleshooting.
 
 ---
@@ -202,6 +204,7 @@ edx-terminal --connect https://host:25580/                  # open a remote pane
   - each part has its own file in `lib/` (`procman` for the server process, `backups`, `ftp`, `files`, `plugins`, `software`, `network`, `tls`, `zip` and so on)
   - the web page is `public/app.js`
 - **The mod:** in `fabric-mod/`. It uses Gradle 9.8 with Fabric Loom and targets Minecraft 26.3 (unobfuscated, Mojang names) and Java 25. Build it with `cd fabric-mod && ./gradlew build`.
+- **The website:** `site/` and `tools/build-site.js` build the GitHub Pages project page, plus a demo. The demo is the real `public/` panel, with a pretend server (`site/demo-api.js`) that runs in the browser. `tools/check-site.js` clicks through it in a real browser before every publish.
 - **Tests:**
   - `node test/run.js` runs unit and end-to-end tests: a real panel, a pretend Paper server, HTTPS requests and FTPS with curl
   - GitHub runs them on Windows, Linux and macOS with Node 12, 13.14, 18 and 22, and on OpenBSD

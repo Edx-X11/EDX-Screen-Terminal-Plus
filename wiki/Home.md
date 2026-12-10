@@ -4,7 +4,7 @@ A free, open-source (MIT) Minecraft server manager in the spirit of **Multicraft
 - **The panel:** one small program with no dependencies, for **Windows 7-11, Linux and OpenBSD**. Its default look is E_DX rose, the same as the EDX Live Weather apps, and the classic **MS-DOS / early Linux** themes are one click away.
 - **A Fabric mod for Minecraft 26.3:** run the server from in-game (press J), and host your singleplayer world for friends.
 
-Source: [github.com/Edx-X11/EDX-Screen-Terminal-Plus](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus)
+Source: [github.com/Edx-X11/EDX-Screen-Terminal-Plus](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus) · **[Try the demo in your browser](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/demo/)**
 
 ## Start here
 
