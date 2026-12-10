@@ -37,6 +37,12 @@ rl.on('line', (line) => {
     process.stdout.write('>\r\u001b[K[' + t() + ' INFO]: Prompty_Player joined the game\r\n');
     process.stdout.write('> > [' + t() + ' INFO]: Prompty_Player[/192.0.2.11:5000] logged in with entity id 7 at ([world]0.0, 64.0, 0.0)\n');
   }
+  else if (cmd === 'help') {
+    ['--------- Help: Index (1/1) --------------------', 'Use /help [n] to get page n of help.', 'Aliases: Lists command aliases',
+      'Essentials: All commands for Essentials', 'SecretThing: All commands for SecretThing', '/advancement: A Mojang provided command.',
+      '/heal: Heals you or the given player.', '/secretplugin: Opens the \u00a7asecret\u00a7r menu.', '/minecraft:help: A Mojang provided command.',
+      '/ajleaderboards: Commands for ajLeaderboards'].forEach(function (l) { console.log('> [' + t() + ' INFO]: ' + l); });
+  }
   else if (cmd === 'chatjoin') console.log('[' + t() + '] [Async Chat Thread - #0/INFO]: <' + rest[0] + '> ' + rest.slice(1).join(' ') + ' joined the game');
   else if (cmd === 'list') log('There are ' + players.length + ' of a max of 20 players online: ' + players.join(', '));
   else if (cmd === 'tps') log('TPS from last 1m, 5m, 15m: 20.0, 20.0, 19.98');

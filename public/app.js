@@ -439,14 +439,25 @@
   VIEWS.commands = function (main) {
     var q = h('input', { type: 'search', placeholder: 'Search commands, e.g. heal, eco, warp...' });
     var out = h('div', { class: 'table-wrap' });
-    main.appendChild(box('Commands from Minecraft, Paper and your plugins', h('div', { class: 'row' }, q), out));
+    var info = h('span', { class: 'muted small' });
+    var scanBtn = can('console.send') ? h('button', { class: 'btn small primary', title: 'Runs /help on the server and lists every command it knows', onclick: function () {
+      scanBtn.disabled = true; scanBtn.textContent = 'Reading...';
+      run(api('POST', '/api/commands/scan', {})).then(function (cat) {
+        S.catalog = cat; draw(); toast('Read ' + cat.count + ' commands from the server.', 'ok');
+      }).then(function () { scanBtn.disabled = false; scanBtn.textContent = 'Read all commands from the server'; },
+        function () { scanBtn.disabled = false; scanBtn.textContent = 'Read all commands from the server'; });
+    } }, 'Read all commands from the server') : null;
+    main.appendChild(box('Commands from Minecraft, Paper and your plugins', h('div', { class: 'row' }, q, scanBtn, info), out));
     function draw() {
+      info.textContent = S.catalog.commands.length + ' commands. ' + (S.catalog.scannedAt
+        ? 'Last read from the server ' + when(S.catalog.scannedAt) + ' (' + S.catalog.scannedCount + ' found).'
+        : 'Plugins that make their commands in code only show up after "Read all commands from the server" (the server must be running).');
       var s = q.value.toLowerCase();
       var list = S.catalog.commands.filter(function (c) { return !s || c.name.indexOf(s) >= 0 || (c.description || '').toLowerCase().indexOf(s) >= 0 || c.source.toLowerCase().indexOf(s) >= 0; });
       clear(out).appendChild(h('table', null, h('tr', null, h('th', { text: 'Command' }), h('th', { text: 'What it does' }), h('th', { class: 'hide-sm', text: 'From' }), h('th')),
-        list.slice(0, 400).map(function (c) {
+        list.slice(0, 2000).map(function (c) {
           return h('tr', null, h('td', null, h('code', { text: c.usage || '/' + c.name }), c.aliases && c.aliases.length ? h('div', { class: 'muted small', text: 'also: ' + c.aliases.slice(0, 6).join(', ') }) : null),
-            h('td', { text: c.description || '' }), h('td', { class: 'hide-sm muted', text: c.source }),
+            h('td', { text: c.description || '' }), h('td', { class: 'hide-sm muted', text: c.source + (c.fromServer ? ' (from /help)' : '') }),
             h('td', null, can('console.send') ? h('button', { class: 'btn small', onclick: function () { location.hash = '#/console'; setTimeout(function () { var i = $('.console-input input'); if (i) { i.value = c.name + ' '; i.focus(); } }, 50); } }, 'Use') : null));
         })));
     }
@@ -970,11 +981,68 @@
     var data = null;
     function draw() {
       clear(tabs);
-      [['server', 'Server start'], ['properties', 'server.properties'], ['panel', 'Panel & HTTPS'], ['ftp', 'FTP'], ['other', 'Backups & sharing']].forEach(function (t) {
+      [['server', 'Server start'], ['properties', 'server.properties'], ['panel', 'Panel & HTTPS'], ['ftp', 'FTP'], ['other', 'Backups & sharing'], ['updates', 'Panel updates']].forEach(function (t) {
         tabs.appendChild(h('button', { class: current === t[0] ? 'on' : '', onclick: function () { current = t[0]; draw(); } }, t[1]));
       });
       clear(body);
-      ({ server: server, properties: properties, panel: panel, ftp: ftp, other: other })[current]();
+      ({ server: server, properties: properties, panel: panel, ftp: ftp, other: other, updates: updates })[current]();
+    }
+    function updates() {
+      var out = h('div', null, h('p', { class: 'muted blink', text: 'Loading...' }));
+      body.appendChild(out);
+      function show(u) {
+        var channel = h('select', { 'aria-label': 'Update channel' },
+          h('option', { value: 'release', text: 'Releases (recommended): tested versions' }),
+          h('option', { value: 'main', text: 'Every change (main branch): newest features first' }),
+          h('option', { value: 'off', text: 'Off: never check' }));
+        channel.value = u.settings.channel;
+        var auto = check('Install updates automatically (waits until the Minecraft server has been stopped for 2 minutes)', u.settings.auto);
+        var hours = h('input', { type: 'number', min: 1, max: 168, value: u.settings.checkHours });
+        var l = u.last;
+        var status;
+        if (u.fromGit) status = h('p', { class: 'note', text: 'This copy runs from a git checkout, so it updates with "git pull", not from here.' });
+        else if (!l) status = h('p', { class: 'muted', text: 'Not checked yet.' });
+        else if (l.channel === 'off') status = h('p', { class: 'muted', text: 'Updates are off.' });
+        else if (l.available) status = h('div', { class: 'note' },
+          h('b', { text: 'Update available: ' + (l.version ? 'version ' + l.version : 'commit ' + String(l.commit).slice(0, 7)) }),
+          l.date ? h('span', { class: 'muted', text: ' (' + when(Date.parse(l.date)) + ')' }) : null,
+          l.notes ? h('pre', { class: 'small', text: l.notes.slice(0, 1200) }) : null,
+          l.url ? h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', text: 'See it on GitHub' }) : null);
+        else status = h('p', { class: 'ok', text: 'You have the newest ' + (l.channel === 'main' ? 'change on main' : 'release') + '. Checked ' + when(l.checkedAt) + '.' });
+        var applyBtn = h('button', { class: 'btn primary', disabled: !(l && l.available) || u.fromGit, onclick: function () {
+          if (u.serverRunning) return toast('Stop the Minecraft server first: the panel restarts to update.', 'bad');
+          confirmBox('Update the panel now?', 'The panel downloads the new version, checks it starts, swaps it in and restarts. This page reconnects by itself.', false).then(function (ok) {
+            if (!ok) return;
+            applyBtn.disabled = true; applyBtn.textContent = 'Updating...';
+            run(api('POST', '/api/updates/apply', {})).then(function (r) {
+              toast('Updated to ' + r.version + '. Restarting...', 'ok');
+              waitForRestart();
+            }, function () { applyBtn.disabled = false; applyBtn.textContent = 'Update now'; });
+          });
+        } }, 'Update now');
+        clear(out).appendChild(h('div', null,
+          h('p', null, 'This panel: ', h('b', { text: 'version ' + u.version }), u.commit ? h('span', { class: 'muted', text: ' (commit ' + u.commit.slice(0, 7) + ')' }) : null),
+          status,
+          h('div', { class: 'row' }, h('button', { class: 'btn', onclick: function () { run(api('POST', '/api/updates/check', {})).then(show); } }, 'Check now'), applyBtn),
+          h('h3', { text: 'Settings' }),
+          field('Where updates come from', channel), auto.el, field('Check every (hours)', hours),
+          h('div', { class: 'row end' }, h('button', { class: 'btn primary', onclick: function () {
+            run(api('PUT', '/api/updates', { channel: channel.value, auto: auto.input.checked, checkHours: +hours.value }), 'Saved.').then(show);
+          } }, 'Save')),
+          h('p', { class: 'muted small', text: 'Updates come from github.com/Edx-X11/EDX-Screen-Terminal-Plus. Releases are checked against their SHA-256 checksums. Only the panel\'s own files are replaced: your server, settings and the bundled Node.js stay as they are. The new version has to start before the old one is replaced.' })));
+      }
+      api('GET', '/api/updates').then(show, function (e) { clear(out).appendChild(h('p', { class: 'note bad', text: e.message })); });
+    }
+    function waitForRestart() {
+      var tries = 0;
+      var t = setInterval(function () {
+        tries++;
+        // Reload once the new panel answers (a different version, or the same version on a new commit)
+        fetch('/api/state', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (st) {
+          if (st && (st.version !== S.state.version || st.build !== S.state.build)) { clearInterval(t); location.reload(); }
+        }, function () {});
+        if (tries > 90) clearInterval(t);
+      }, 2000);
     }
     function saveSection(section, values, extra) {
       var b = Object.assign({ settings: {} }, extra || {});

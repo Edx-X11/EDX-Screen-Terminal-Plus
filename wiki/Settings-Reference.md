@@ -32,6 +32,11 @@ Settings live in **`edx-terminal.json`** in the server folder. Change them in th
     "requireTls": true
   },
   "share": { "enabled": true, "defaultHours": 24 },
+  "updates": {
+    "channel": "release",       // release (recommended), main (every change) or off
+    "auto": true,               // install by itself once the server has been stopped for 2 minutes
+    "checkHours": 6
+  },
   "backups": {
     "folder": "backups",
     "keep": 10,                 // manual backups to keep

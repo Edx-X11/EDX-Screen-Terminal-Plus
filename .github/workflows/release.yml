@@ -76,7 +76,11 @@ jobs:
           set -e
           NAME=EDX-Screen-Terminal-Plus
           mkdir -p dist
-          base() { mkdir -p "$1"; cp -r bin lib public package.json LICENSE.md README.md "EDX Screen Terminal Plus.cmd" "Connect to a Panel.cmd" edx-screen-terminal.sh "$1/"; }
+          base() {
+            mkdir -p "$1"; cp -r bin lib public package.json LICENSE.md README.md "EDX Screen Terminal Plus.cmd" "Connect to a Panel.cmd" edx-screen-terminal.sh "$1/"
+            # Lets the panel's updater know exactly what it is running
+            printf '{\n  "version": "%s",\n  "channel": "release",\n  "commit": "%s"\n}\n' "$VERSION" "$GITHUB_SHA" > "$1/BUILD.json"
+          }
           # Windows 10/11 and Windows 7: unzip node.exe into node/
           for flavour in windows:$NODE_MODERN windows7:$NODE_WIN7; do
             tag=${flavour%%:*}; v=${flavour##*:}
