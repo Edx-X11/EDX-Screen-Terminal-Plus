@@ -46,6 +46,7 @@ const server = http.createServer(function (req, res) {
       await page.click('text=Accept and continue');
       await page.waitForSelector('.dialog', { state: 'detached' });
       ok(size.width + 'px: login and the EULA prompt');
+      await page.waitForTimeout(800); // let the dashboard refresh
       await page.locator('button[data-action=start]').click();
       await page.waitForSelector('.big.state-running', { timeout: 10000 });
       ok(size.width + 'px: the pretend server starts');
