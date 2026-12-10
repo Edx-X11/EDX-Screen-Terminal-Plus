@@ -60,6 +60,25 @@ public final class SelfTest {
         Minecraft.getInstance().stop();
     }
 
+    /** True while the Mojang loading screen is up. Dev runs use Mojang's names, so a lookup works on every version. */
+    private static boolean loading() {
+        try {
+            Object mc = Minecraft.getInstance();
+            for (String holder : new String[] { "", "gui" }) {
+                Object o = mc;
+                if (!holder.isEmpty()) o = mc.getClass().getField(holder).get(mc);
+                try {
+                    return o.getClass().getMethod("getOverlay").invoke(o) != null;
+                } catch (NoSuchMethodException e) {
+                    // try the next place
+                }
+            }
+        } catch (Exception e) {
+            // can't tell: rely on the wait
+        }
+        return false;
+    }
+
     private static Page page() {
         return screen == null ? null : screen.page();
     }
@@ -90,8 +109,8 @@ public final class SelfTest {
         }
         String panel = System.getenv("EDX_PANEL_URL");
         switch (step) {
-            case 0: // let the game settle on its first screen
-                if (stepTicks < 100) return;
+            case 0: // let the game finish loading (the Mojang screen) and settle
+                if (stepTicks < 100 || (loading() && stepTicks < 2400)) return;
                 log("Minecraft is running; current screen " + (Mc.currentScreen() == null ? "none" : Mc.currentScreen().getClass().getName()));
                 if (key == null || !Mc.keyRegistered(key)) {
                     finish(false, "the J key was not registered in the controls list");

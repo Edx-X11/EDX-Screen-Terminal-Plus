@@ -14,6 +14,11 @@ boolean obf = project.obfuscated.toBoolean()
 // remaps the jar back. From 26.1 Minecraft ships with its own names and nothing is remapped.
 apply plugin: obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
 
+// Google's copy of Maven Central first: Maven Central itself refuses busy CI runners (429)
+def centralMirror = repositories.maven { name = 'MavenCentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+repositories.remove(centralMirror)
+repositories.addFirst(centralMirror)
+
 String mcVer = project.mc
 // Files: edx-screen-terminal-<loader>-2.1.0-mc1.20.1.jar; inside the mod: version 2.1.0+mc1.20.1
 version = "${project.mod_version}-mc${mcVer}"

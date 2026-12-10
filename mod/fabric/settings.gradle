@@ -1,6 +1,8 @@
 pluginManagement {
     includeBuild('../build-logic')
     repositories {
+        // Google's copy of Maven Central first: Central refuses busy CI runners (429)
+        maven { name = 'MavenCentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
         mavenCentral()
         gradlePluginPortal()

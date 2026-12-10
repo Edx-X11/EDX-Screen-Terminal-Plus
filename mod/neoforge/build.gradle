@@ -10,6 +10,11 @@ apply plugin: 'edx.multiversion'
 if (!project.hasProperty('neoforge')) throw new GradleException("NeoForge has no build for Minecraft ${project.mc} (see ../versions/${project.mc}.properties)")
 apply plugin: 'net.neoforged.moddev'
 
+// Google's copy of Maven Central first: Maven Central itself refuses busy CI runners (429)
+def centralMirror = repositories.maven { name = 'MavenCentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+repositories.remove(centralMirror)
+repositories.addFirst(centralMirror)
+
 String mcVer = project.mc
 // Files: edx-screen-terminal-<loader>-2.1.0-mc1.20.1.jar; inside the mod: version 2.1.0+mc1.20.1
 version = "${project.mod_version}-mc${mcVer}"
