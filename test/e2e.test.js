@@ -92,6 +92,16 @@ test('start, console, odd player names, size, TPS, stop', async function () {
   const shown = app.proc.lines.filter(function (l) { return /Prompty_Player joined/.test(l.text); })[0];
   assert.ok(shown && /^\[/.test(shown.text), 'the prompt is removed from the shown line: ' + JSON.stringify(shown && shown.text));
   await c.post('/api/console', { command: 'leave Prompty_Player' });
+  // Every command the server knows, read with /help (plugins that register in code included)
+  r = await c.post('/api/commands/scan', {});
+  assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+  const scanned = r.json.commands.filter(function (x) { return x.fromServer; }).map(function (x) { return x.name; });
+  assert.ok(scanned.indexOf('secretplugin') >= 0 && scanned.indexOf('ajleaderboards') >= 0, JSON.stringify(scanned));
+  assert.ok(scanned.indexOf('minecraft:help') < 0 && scanned.indexOf('advancement') < 0, 'namespaced and known commands are not added twice');
+  assert.strictEqual(r.json.commands.filter(function (x) { return x.name === 'secretplugin'; })[0].description, 'Opens the secret menu.');
+  assert.ok(r.json.scannedAt);
+  r = await c.get('/api/commands');
+  assert.ok(r.json.commands.some(function (x) { return x.name === 'secretplugin'; }), 'remembered after the scan');
   await c.post('/api/console', { command: 'quit26 TestPlayer' });
   await until(function () { return !app.proc.players.has('TestPlayer'); });
   r = await c.get('/api/players');

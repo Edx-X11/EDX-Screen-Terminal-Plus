@@ -439,6 +439,27 @@
     send(cmd, W.me.name);
     return { ok: true, command: cmd };
   });
+  on('POST', /^\/api\/commands\/scan$/, 'console.send', function () {
+    if (W.state !== 'running') fail(409, 'Start the server first: the list comes from the running server.');
+    send('help', 'panel: reading the command list');
+    var c = commands();
+    [['ajleaderboards', 'Commands for ajLeaderboards'], ['crates', 'Opens the crates menu.'], ['imageframe', 'Places images in item frames.']].forEach(function (x) {
+      if (!c.commands.some(function (y) { return y.name === x[0]; })) c.commands.push({ name: x[0], source: 'Server', description: x[1], usage: '/' + x[0], aliases: [], fromServer: true });
+    });
+    c.commands.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    c.scannedAt = now(); c.scannedCount = c.commands.length;
+    return Object.assign({ count: c.commands.length }, c);
+  });
+  var UPD = { channel: 'release', auto: true, checkHours: 6 }, updLast = null;
+  function updInfo() { return { settings: clone(UPD), version: VERSION, commit: null, channel: 'release', fromGit: false, last: updLast, busy: false, serverRunning: W.state !== 'stopped' }; }
+  on('GET', /^\/api\/updates$/, 'settings', updInfo);
+  on('PUT', /^\/api\/updates$/, 'settings', function (b) { UPD = { channel: b.channel, auto: b.auto !== false, checkHours: +b.checkHours || 6 }; return updInfo(); });
+  on('POST', /^\/api\/updates\/check$/, 'settings', function () {
+    updLast = UPD.channel === 'off' ? { channel: 'off', available: false, checkedAt: now() }
+      : { channel: UPD.channel, available: false, checkedAt: now(), version: VERSION, url: 'https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/releases' };
+    return updInfo();
+  });
+  on('POST', /^\/api\/updates\/apply$/, 'settings', function () { fail(409, 'You already have the newest version. (In the demo nothing is installed.)'); });
   on('GET', /^\/api\/properties$/, 'settings', function () { return { properties: clone(W.props), running: W.state === 'running' }; });
   on('PUT', /^\/api\/properties$/, 'settings', function (b) {
     var ch = b.changes || {}; Object.keys(ch).forEach(function (k) { W.props.forEach(function (p) { if (p.key === k && !p.secret) p.value = String(ch[k]); }); });

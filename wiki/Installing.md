@@ -102,3 +102,23 @@ There's nothing to `npm install`: it has no dependencies.
 ## Updating
 
 **Stop the panel, then replace the program folder** with the new version. All your settings live in your **server** folder (`edx-terminal.json` and `.edx-terminal/`), so they're kept.
+
+## Updating
+
+The panel updates itself from GitHub. To set it up, open **Settings → Panel updates**:
+
+| Setting | What it does |
+|---|---|
+| **Where updates come from** | **Releases** (the default) installs tested versions. **Every change** follows the main branch, so you get new features first, but they're less tested. **Off** never checks. |
+| **Install updates automatically** | On by default. It waits until the Minecraft server has been **stopped for 2 minutes**, so it never interrupts players or a scheduled restart. Turn it off to press **Update now** yourself. |
+| **Check every** | How often it asks GitHub (6 hours by default). |
+
+**What happens during an update:**
+1. It downloads the new version. A release is checked against its `SHA256SUMS`.
+2. It checks the new version starts and loads, before anything is replaced.
+3. It replaces only the panel's own files (`bin`, `lib`, `public` and the launchers). Your server, your settings and the bundled Node.js aren't touched. If replacing fails, the old files are put back.
+4. The panel restarts in the same window, and open browser pages reload by themselves.
+
+**Coming from 2.0.0?** Version 2.0.0 had no updater, so download 2.1.0 once by hand and unzip it over the old folder. After that, it keeps itself up to date.
+
+**Running from a git checkout?** Update with `git pull`. The panel won't overwrite a git checkout.

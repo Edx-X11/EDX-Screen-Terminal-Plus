@@ -52,13 +52,13 @@ There are two parts, and they work together:
 
 | | |
 |---|---|
-| **Console** | A live console with colours, filtering and command history. It **autocompletes every command**: Minecraft, Paper, and each installed plugin's commands (read from its `plugin.yml`). |
+| **Console** | A live console with colours, filtering and command history. It **autocompletes every command**: Minecraft, Paper, and each plugin's own commands. **Read all commands from the server** collects every command the server knows (including plugins that create theirs in code), and it runs by itself when your plugins change. |
 | **Control** | Start, stop, restart and kill. If the server crashes, it restarts on its own (up to 3 times in 10 minutes). Stop waits for a clean save. Your existing `start.bat` / `start.sh` is imported on first run, including memory settings and Aikar's flags. |
 | **First launch** | If the Minecraft EULA hasn't been accepted, the panel asks you: **"Accept the Minecraft EULA in your server directory to start the server."** One tick and it writes `eula=true` for you. |
 | **Players** | Online list, whitelist, ops and bans. Kick, change game mode, and set **player size** (the `scale` attribute, 0.0625× to 16×). **Odd names work**, including Bedrock/Geyser `.Names`, `null` and very long names. |
 | **EssentialsX** | One click for heal, feed, fly, god, vanish, mute, temp-ban, economy give/take/set, kits, warps, nicknames, balance/seen/whois and broadcast. |
 | **Files** | Browse, edit, upload (drag and drop), download, zip folders, rename and delete. The editor **checks YAML indentation** before saving, so a broken `config.yml` can't take a plugin down. |
-| **Plugins and mods** | Search and install from **Modrinth or SpigotMC** (you pick the source), plus Fabric mods and **datapacks**. Installed jars can be **checked for updates** by file hash, and turned on or off. |
+| **Plugins and mods** | Search and install from **Modrinth or SpigotMC** (you pick the source), plus Fabric mods and **datapacks**. **Check for updates** covers plugins, mods and datapacks in one table: Modrinth by file hash, SpigotMC by page or name. One-click update where it's safe. |
 | **Datapacks** | Lists each world's datapacks and warns about an old `pack.mcmeta`. **New datapack** builds the correct 26.x layout (`function/`, `advancement/`, `recipe/`, `loot_table/`, plus load and tick tags), using the format number from your server jar. |
 | **Server software** | Downloads **Paper** builds (Fill API v3, SHA-256 checked) or **Fabric**. The old jar is backed up first. |
 | **Performance** | TPS and MSPT on the dashboard and status bar. For deep profiling, install spark from the Plugins page. |
@@ -67,6 +67,7 @@ There are two parts, and they work together:
 | **HTTP sharing** | Secret links to a file or folder (folders download as `.zip`), with an expiry time and a download limit. |
 | **FTP / FTPS** | A built-in FTP server rooted at the server folder, encrypted (FTPS) by default. Works with FileZilla and WinSCP. |
 | **Remote access** | **UPnP** asks your router to open ports and reads your public IP from it. A **quick tunnel** (if `cloudflared` is installed) gives the panel a public `https://…trycloudflare.com` address, with no router changes. |
+| **Updates itself** | The panel checks GitHub for new releases, or for every change if you prefer, and installs them by itself once the Minecraft server has been stopped for a couple of minutes. Releases are checked against their SHA-256 checksums, and the new version has to start before it replaces the old one. |
 | **Users** | Owner, admin, moderator and viewer roles, FTP access per user, and an activity log. |
 | **Looks** | **E_DX rose** (the default, the same look as the EDX Live Weather apps). Also MS-DOS blue, green screen, amber screen, Linux console and Modern. The side stripe changes colour with the server's state. F1-F10 jump between pages. Works on phones and on big monitors. |
 

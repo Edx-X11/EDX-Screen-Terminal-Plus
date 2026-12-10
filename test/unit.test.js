@@ -283,3 +283,113 @@ test('update check: Modrinth by hash, SpigotMC by tracked id and by name, datapa
   const off = await p.checkUpdates('plugins');
   assert.ok(off.items.every(function (it) { return it.status === 'unknown'; }));
 });
+
+// ---- panel updates
+function tarOf(files) {
+  // A small tar writer for the tests: ustar headers, a GNU long name and a pax path
+  const blocks = [];
+  const header = function (name, size, type) {
+    const h = Buffer.alloc(512);
+    h.write(name.slice(0, 100), 0);
+    h.write('0000644\0', 100); h.write('0000000\0', 108); h.write('0000000\0', 116);
+    h.write(size.toString(8).padStart(11, '0') + '\0', 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write(type, 156);
+    h.write('ustar\0', 257); h.write('00', 263);
+    let sum = 0; for (let i = 0; i < 512; i++) sum += h[i];
+    h.write(sum.toString(8).padStart(6, '0') + '\0 ', 148);
+    return h;
+  };
+  const pad = function (b) { return Buffer.concat([b, Buffer.alloc((512 - (b.length % 512)) % 512)]); };
+  blocks.push(header('pax_global_header', 52, 'g'), pad(Buffer.from('52 comment=0123456789abcdef0123456789abcdef01234567\n')));
+  Object.keys(files).forEach(function (name) {
+    const data = Buffer.from(files[name]);
+    if (name.length > 100) {
+      const ln = Buffer.from(name + '\0');
+      blocks.push(header('././@LongLink', ln.length, 'L'), pad(ln));
+    }
+    blocks.push(header(name.length > 100 ? name.slice(0, 99) : name, data.length, '0'), pad(data));
+  });
+  blocks.push(Buffer.alloc(1024));
+  return Buffer.concat(blocks);
+}
+
+test('update packages: tar reading, long names, and paths that try to escape', function () {
+  const upd = require('../lib/updater');
+  const long = 'pkg/' + 'deep/'.repeat(25) + 'file.txt';
+  const entries = upd.readTar(tarOf({ 'pkg/a.txt': 'hello', [long]: 'deep' }));
+  assert.deepStrictEqual(entries.map(function (e) { return e.name; }), ['pkg/a.txt', long]);
+  assert.strictEqual(entries[1].data.toString(), 'deep');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edx-tar-'));
+  upd.extract(entries, dir);
+  assert.strictEqual(fs.readFileSync(path.join(dir, long), 'utf8'), 'deep');
+  assert.throws(function () { upd.extract(upd.readTar(tarOf({ '../evil.txt': 'x' })), dir); }, /bad path/);
+  const broken = tarOf({ 'a': 'b' }); broken[1024 + 10] ^= 0xff; // damage the file's header
+  assert.throws(function () { upd.readTar(broken); }, /damaged/);
+  assert.strictEqual(upd.compareVersions('2.1.0', '2.0.10'), 1);
+  assert.strictEqual(upd.compareVersions('v2.1.0', '2.1.0'), 0);
+});
+
+test('panel update: checks the checksum, needs the server stopped, swaps files and asks to restart', async function () {
+  const upd = require('../lib/updater');
+  const ROOT = path.join(__dirname, '..');
+  const install = fs.mkdtempSync(path.join(os.tmpdir(), 'edx-install-'));
+  const server = fs.mkdtempSync(path.join(os.tmpdir(), 'edx-srv-'));
+  const copy = function (from, to) {
+    if (fs.statSync(from).isDirectory()) { fs.mkdirSync(to, { recursive: true }); fs.readdirSync(from).forEach(function (n) { copy(path.join(from, n), path.join(to, n)); }); }
+    else fs.copyFileSync(from, to);
+  };
+  ['bin', 'lib', 'public', 'package.json'].forEach(function (i) { copy(path.join(ROOT, i), path.join(install, i)); });
+  fs.writeFileSync(path.join(install, 'lib', 'OLD-MARKER'), 'old');
+  // The "new version": the same code plus a marker file
+  const files = {};
+  const walk = function (rel) {
+    const full = path.join(ROOT, rel);
+    if (fs.statSync(full).isDirectory()) fs.readdirSync(full).forEach(function (n) { walk(rel + '/' + n); });
+    else files['EDX-Screen-Terminal-Plus-9.9.9-any-os/' + rel] = fs.readFileSync(full);
+  };
+  ['bin', 'lib', 'public', 'package.json'].forEach(walk);
+  files['EDX-Screen-Terminal-Plus-9.9.9-any-os/lib/NEW-MARKER'] = 'new';
+  const pkg = require('zlib').gzipSync(tarOf(files));
+  const good = crypto.createHash('sha256').update(pkg).digest('hex');
+  let sums = good + '  EDX-Screen-Terminal-Plus-9.9.9-any-os.tar.gz\n';
+  const fakeProc = new (require('events'))(); fakeProc.state = 'stopped'; fakeProc.child = null;
+  const cfg = new config.Config(server);
+  const u = new upd.Updater(cfg, fakeProc, function () {}, { root: install, version: '2.1.0' });
+  u.api = {
+    getJson: async function (url) {
+      assert.ok(/releases\/latest$/.test(url), url);
+      return { tag_name: 'v9.9.9', published_at: '2026-12-10T00:00:00Z', body: 'Notes', html_url: 'https://github.com/x',
+        assets: [{ name: 'EDX-Screen-Terminal-Plus-9.9.9-any-os.tar.gz', browser_download_url: 'https://dl/pkg' }, { name: 'SHA256SUMS', browser_download_url: 'https://dl/sums' }] };
+    },
+    getBuffer: async function (url) { return url === 'https://dl/pkg' ? pkg : Buffer.from(sums); }
+  };
+  const c = await u.check();
+  assert.strictEqual(c.available, true);
+  assert.strictEqual(c.version, '9.9.9');
+  // Server running: refused
+  fakeProc.child = {};
+  await assert.rejects(u.apply('test'), /Stop the Minecraft server/);
+  fakeProc.child = null;
+  // Wrong checksum: refused, nothing replaced
+  sums = 'ab'.repeat(32) + '  EDX-Screen-Terminal-Plus-9.9.9-any-os.tar.gz\n';
+  await assert.rejects(u.apply('test'), /checksum/);
+  assert.ok(fs.existsSync(path.join(install, 'lib', 'OLD-MARKER')));
+  // Right checksum: installed, old files gone, BUILD.json written, restart asked
+  sums = good + '  EDX-Screen-Terminal-Plus-9.9.9-any-os.tar.gz\n';
+  let restarted = null;
+  u.on('restart', function (r) { restarted = r; });
+  const r = await u.apply('test');
+  assert.ok(/^\d+\.\d+\.\d+$/.test(r.version), r.version);
+  assert.ok(fs.existsSync(path.join(install, 'lib', 'NEW-MARKER')));
+  assert.ok(!fs.existsSync(path.join(install, 'lib', 'OLD-MARKER')));
+  assert.ok(!fs.readdirSync(install).some(function (n) { return /\.edx-(new|old)$/.test(n); }), 'no leftovers');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(install, 'BUILD.json'), 'utf8')).channel, 'release');
+  await new Promise(function (res) { setTimeout(res, 500); });
+  assert.ok(restarted && restarted.version === r.version);
+  // A git checkout never updates itself
+  fs.mkdirSync(path.join(install, '.git'));
+  u.last = c;
+  await assert.rejects(u.apply('test'), /git pull/);
+});
