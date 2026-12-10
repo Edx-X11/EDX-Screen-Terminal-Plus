@@ -37,3 +37,11 @@ node test/run.js e2e       # just the end-to-end tests
 ```
 
 The end-to-end tests start a real panel and a pretend Paper server (`test/fake-paper.js`), then go through setup, the console, players, files, sharing, FTPS (if `curl` is installed), backups and roles.
+
+## The website and demo
+The GitHub Pages site is built by `node tools/build-site.js _site`:
+- the project page comes from `site/index.html` and `site/landing.css`
+- the screenshots come from `docs/screenshots/`
+- `demo/` is the real `public/` panel, with `site/demo-api.js` in front of it
+
+`demo-api.js` answers the panel's `/api/...` calls with a pretend Paper server, files, players and plugins that live in the browser tab. **When you add an API route, add a matching one to `demo-api.js`**, or that page shows "That part isn't in the demo." Before each publish, `node tools/check-site.js _site` clicks through the demo in a real browser, at desktop and phone sizes, and fails on any error.

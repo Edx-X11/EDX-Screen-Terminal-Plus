@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>E_DX SCREEN TERMINAL PLUS: a free Minecraft server panel</title>
+<meta name="description" content="A free, open-source Minecraft server panel in the spirit of Multicraft, for Windows 7-11, Linux and OpenBSD, plus a Fabric mod to run your server and host worlds from in-game.">
+<meta property="og:title" content="E_DX SCREEN TERMINAL PLUS">
+<meta property="og:description" content="Free, open-source Minecraft server panel and Fabric mod. Try the click-through demo.">
+<meta property="og:image" content="screenshots/dashboard.png">
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<div class="stripe" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28"> E_DX SCREEN TERMINAL+</a>
+  <nav aria-label="Sections">
+    <a href="#demo">Demo</a>
+    <a href="#features">Features</a>
+    <a href="#mod">Fabric mod</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki">Wiki</a>
+    <a href="https://github.com/Edx-X11/EDX-Screen-Terminal-Plus">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-text">
+      <p class="kicker">FREE &middot; OPEN SOURCE &middot; v{{VERSION}}</p>
+      <h1>Your Minecraft server,<br>run from a web page.</h1>
+      <p class="lead">A server panel in the spirit of <b>Multicraft</b>. Start it in your server folder and get a live console, players, files, plugins, backups and remote access, from a PC, phone or tablet. It runs on <b>Windows 7 to 11, Linux and OpenBSD</b>, with no installs and no accounts.</p>
+      <div class="cta">
+        <a class="btn primary" href="demo/">Try the live demo</a>
+        <a class="btn" href="https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/releases/latest">Download</a>
+      </div>
+      <p class="small dim">The demo runs a pretend server inside your browser. Log in with any name and password.</p>
+    </div>
+    <a class="hero-shot" href="demo/" aria-label="Open the demo">
+      <img src="screenshots/dashboard.png" alt="The panel's dashboard: server running, resources, TPS and online players" width="1366" height="800">
+    </a>
+  </section>
+
+  <section id="demo" class="card-section">
+    <h2>CLICK THROUGH IT</h2>
+    <p>The demo is the real panel, with the same page and the same code. Only the server behind it is pretend. Things to try:</p>
+    <ol class="steps">
+      <li><b>Log in</b> with any name and password. The first thing you'll see is the <b>Minecraft EULA prompt</b>: accept it.</li>
+      <li>On the <b>Dashboard</b>, press <b>Start</b> and watch it boot in the <b>Console</b> (F2). Players start joining.</li>
+      <li>In the Console, type <code>he</code> and see the <b>autocomplete</b>. Try <code>list</code>, <code>tps</code> or <code>say hello</code>.</li>
+      <li>On <b>Players</b>, open a player: change their <b>size</b>, heal them, give a kit, or kick them.</li>
+      <li>In <b>Files</b>, open <code>plugins/Essentials/config.yml</code>, add a tab at the start of a line, and save. The <b>YAML check</b> catches it.</li>
+      <li>On <b>Backups</b>, make a backup and set <b>automatic backups</b> to every 5, 10 or 24 hours.</li>
+      <li>Change the <b>theme</b> in the top bar: MS-DOS blue, green screen, amber, Linux console, or Modern.</li>
+    </ol>
+    <a class="btn primary" href="demo/">Open the demo</a>
+  </section>
+
+  <section id="features">
+    <h2>WHAT IT DOES</h2>
+    <div class="grid">
+      <article><h3>Console</h3><p>Live console with colours, history, a filter and autocomplete for every command, including each plugin's own commands.</p></article>
+      <article><h3>Start, stop, restart</h3><p>If the server crashes, it restarts on its own. Stop waits for a clean save. Your <code>start.bat</code> is imported on first run.</p></article>
+      <article><h3>Players</h3><p>Whitelist, ops, bans, game mode and <b>player size</b>. Odd names work, including Bedrock <code>.Names</code>. EssentialsX actions are one click.</p></article>
+      <article><h3>Files</h3><p>Edit, upload, download, zip and share. The editor checks YAML before saving, so a broken <code>config.yml</code> can't take a plugin down.</p></article>
+      <article><h3>Plugins and mods</h3><p>Search <b>Modrinth</b> or <b>SpigotMC</b>, install, update by file hash, and turn plugins on or off. Datapacks too, in the 26.x layout.</p></article>
+      <article><h3>Server software</h3><p>One-click <b>Paper</b> builds (SHA-256 checked) or <b>Fabric</b>. The old jar is backed up first.</p></article>
+      <article><h3>Backups</h3><p>Manual backups, plus <b>automatic</b> ones every 5, 10 or 24 hours, or any number of hours. They never push out the ones you made by hand.</p></article>
+      <article><h3>Remote access</h3><p><b>UPnP</b> opens your router's ports and reads your public IP from it. A <b>quick tunnel</b> gives the panel a public https address.</p></article>
+      <article><h3>FTP and share links</h3><p>A built-in FTPS server, and secret download links that expire.</p></article>
+      <article><h3>Users and roles</h3><p>Owner, admin, moderator and viewer, with an activity log of who did what.</p></article>
+      <article><h3>Safe by default</h3><p>HTTPS, scrypt passwords, lockouts, CSRF protection and a strict CSP. A one-time code protects the first account.</p></article>
+      <article><h3>Looks like you want</h3><p>E_DX rose, MS-DOS blue, green and amber screens, Linux console, or Modern. It works from phones to big monitors.</p></article>
+    </div>
+  </section>
+
+  <section class="gallery" aria-label="Screenshots">
+    <h2>SCREENSHOTS</h2>
+    <div class="shots">
+      <figure><a href="screenshots/console.png"><img src="screenshots/console.png" alt="Console with autocomplete" loading="lazy" width="1366" height="800"></a><figcaption>Console</figcaption></figure>
+      <figure><a href="screenshots/players.png"><img src="screenshots/players.png" alt="Players page" loading="lazy" width="1366" height="800"></a><figcaption>Players</figcaption></figure>
+      <figure><a href="screenshots/files.png"><img src="screenshots/files.png" alt="File manager" loading="lazy" width="1366" height="800"></a><figcaption>Files</figcaption></figure>
+      <figure><a href="screenshots/backups.png"><img src="screenshots/backups.png" alt="Backups with automatic backups" loading="lazy" width="1366" height="800"></a><figcaption>Backups</figcaption></figure>
+      <figure><a href="screenshots/theme-dos.png"><img src="screenshots/theme-dos.png" alt="MS-DOS blue theme" loading="lazy" width="1366" height="800"></a><figcaption>MS-DOS blue theme</figcaption></figure>
+      <figure><a href="screenshots/theme-green.png"><img src="screenshots/theme-green.png" alt="Green screen theme" loading="lazy" width="1366" height="800"></a><figcaption>Green screen theme</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="mod" class="split">
+    <div>
+      <h2>AND INSIDE MINECRAFT</h2>
+      <p>The <b>Fabric mod</b> (Minecraft 26.3) brings the panel into the game:</p>
+      <ul>
+        <li><b>Press J</b> for the Server Terminal: the live console, a command box, Start, Stop and Restart, players and TPS. It uses your panel accounts, and only the session is saved, never your password.</li>
+        <li><b>Host for friends</b> on the singleplayer pause menu: it opens your world, asks your router to forward the port, and shows the address to give out. The forward is removed when you close the world.</li>
+      </ul>
+      <p class="small dim">The screenshots come from the automatic test, which runs a real Minecraft client on every change.</p>
+    </div>
+    <div class="mod-shots">
+      <img src="screenshots/mod-terminal.png" alt="The Server Terminal screen inside Minecraft" loading="lazy" width="854" height="480">
+      <img src="screenshots/mod-host.png" alt="Host for friends screen" loading="lazy" width="854" height="480">
+    </div>
+  </section>
+
+  <section id="download" class="card-section">
+    <h2>DOWNLOAD</h2>
+    <table class="dl">
+      <tr><td><b>Windows 10 / 11</b></td><td>Node.js is included. Unzip it, then double-click <i>EDX Screen Terminal Plus.cmd</i>.</td></tr>
+      <tr><td><b>Windows 7 / 8 / 8.1</b></td><td>Node.js 13.14 is included.</td></tr>
+      <tr><td><b>Linux x64</b></td><td>Node.js is included. Run <code>./edx-screen-terminal.sh</code>.</td></tr>
+      <tr><td><b>OpenBSD, FreeBSD, macOS, ARM</b></td><td>Install Node.js 12 or newer first.</td></tr>
+      <tr><td><b>Fabric mod</b></td><td>For Minecraft 26.3, with Fabric API and Java 25.</td></tr>
+    </table>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/releases/latest">Latest release</a>
+      <a class="btn" href="https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki/Installing">Install guide</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>Made by <b>E_DX</b>. Free and open source under the <a href="https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/blob/main/LICENSE.md">MIT licence</a>.
+  Inspired by Multicraft, Crafty Controller and old MS-DOS and Linux consoles.</p>
+  <p class="small dim">Not affiliated with Mojang, Microsoft, PaperMC, Fabric, Modrinth, SpigotMC or EssentialsX.</p>
+</footer>
+</body>
+</html>
