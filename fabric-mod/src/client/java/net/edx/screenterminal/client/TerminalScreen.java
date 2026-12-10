@@ -87,7 +87,7 @@ public final class TerminalScreen extends Screen {
     }
 
     private void initForm() {
-        int x = formLeft(), w = Math.min(280, width - 2 * PAD), y = Math.max(40, height / 2 - 80);
+        int x = formLeft(), w = Math.min(280, width - 2 * PAD), y = Math.max(54, height / 2 - 80);
         addressBox = new EditBox(font, x, y + 12, w, 20, Component.literal("Panel address"));
         addressBox.setMaxLength(200);
         addressBox.setValue(typedAddress);
@@ -122,7 +122,7 @@ public final class TerminalScreen extends Screen {
     }
 
     private int consoleBottom() {
-        return height - 32;
+        return height - 44; // room for the message line and the command box below
     }
 
     private int sideWidth() {
@@ -426,6 +426,10 @@ public final class TerminalScreen extends Screen {
         return mode == Mode.MAIN && client != null;
     }
 
+    public boolean isTrustPromptForTest() {
+        return mode == Mode.TRUST;
+    }
+
     public int consoleLinesForTest() {
         return lines.size();
     }
@@ -464,7 +468,6 @@ public final class TerminalScreen extends Screen {
         if (!message.isEmpty()) {
             int y = mode == Mode.MAIN ? height - 40 : height - 14;
             String m = font.plainSubstrByWidth(message, width - 2 * PAD - 12);
-            if (mode == Mode.MAIN) g.fill(PAD + 6, y - 2, PAD + 10 + font.width(m), y + 9, 0xCC0F080C);
             g.text(font, Component.literal(m), PAD + 8, y, messageBad ? Palette.BAD : Palette.DIM, false);
         }
         super.extractRenderState(g, mouseX, mouseY, partialTick);
@@ -480,7 +483,7 @@ public final class TerminalScreen extends Screen {
     }
 
     private void drawForm(GuiGraphicsExtractor g) {
-        int x = formLeft(), w = Math.min(280, width - 2 * PAD), y = Math.max(40, height / 2 - 80);
+        int x = formLeft(), w = Math.min(280, width - 2 * PAD), y = Math.max(54, height / 2 - 80);
         card(g, x - 10, y - 30, x + w + 10, y + 148);
         g.text(font, Component.literal("SERVER TERMINAL - LOG IN TO YOUR PANEL"), x, y - 20, Palette.ROSE, false);
         g.text(font, Component.literal("Panel address"), x, y + 2, Palette.DIM, false);

@@ -71,7 +71,7 @@ jobs:
         if: always()
         run: |
           find build/run -name '*.png' -path '*screenshot*' | sort | while read -r f; do
-            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 0 "$f"; echo; echo "SHOT-END"
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 50000 "$f"; echo "SHOT-END"
           done
       - name: Save in-game screenshots and logs
         if: always()

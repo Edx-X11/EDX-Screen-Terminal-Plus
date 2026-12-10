@@ -52,7 +52,15 @@ public final class ScreensGameTest implements FabricClientGameTest {
                 throw new AssertionError("panel login failed: " + e.getMessage(), e);
             }
             ModConfig c = EdxTerminalClient.config();
+            // A certificate that doesn't match the trusted one must stop and ask
             c.panelAddress = url;
+            c.trustedFingerprint = "AA:BB:CC";
+            c.sessionToken = token;
+            c.save();
+            context.runOnClient(client -> client.gui.setScreen(new TerminalScreen(null)));
+            context.waitTicks(40);
+            context.takeScreenshot("edx-2a-certificate-changed");
+            check(context.computeOnClient(client -> client.gui.screen() instanceof TerminalScreen t && t.isTrustPromptForTest()), "changed certificate asks first");
             c.trustedFingerprint = fp;
             c.sessionToken = token;
             c.username = "ModTester";
