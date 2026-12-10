@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
@@ -43,7 +44,7 @@ public class EdxMultiversionPlugin implements Plugin<Project> {
         ExtraPropertiesExtension ext = project.getExtensions().getExtraProperties();
         for (String k : p.stringPropertyNames()) ext.set(k, p.getProperty(k).trim());
         ext.set("mc", mc);
-        final int java = Integer.parseInt(p.getProperty("java", "21").trim());
+        final int javaVer = Integer.parseInt(p.getProperty("java", "21").trim());
         final String loader = ext.has("edxLoader") ? String.valueOf(ext.get("edxLoader")) : "fabric";
 
         project.getPluginManager().apply("java");
@@ -55,12 +56,12 @@ public class EdxMultiversionPlugin implements Plugin<Project> {
             t.into(out);
             t.setDuplicatesStrategy(DuplicatesStrategy.FAIL);
             t.getInputs().property("mc", mc);
-            t.getInputs().property("java", java);
+            t.getInputs().property("java", javaVer);
             t.getInputs().property("loader", loader);
             t.eachFile(f -> {
                 Map<String, Object> props = new HashMap<>();
                 props.put("mc", mc);
-                props.put("java", String.valueOf(java));
+                props.put("java", String.valueOf(javaVer));
                 props.put("loader", loader);
                 props.put("file", f.getPath());
                 f.filter(props, EdxPreprocessor.Filter.class);
@@ -68,17 +69,17 @@ public class EdxMultiversionPlugin implements Plugin<Project> {
         }).get();
         JavaPluginExtension jx = project.getExtensions().getByType(JavaPluginExtension.class);
         SourceSet main = jx.getSourceSets().getByName("main");
-        main.getJava().setSrcDirs(java.util.Collections.singletonList(out));
-        main.getResources().setSrcDirs(java.util.Collections.singletonList(new File(modRoot, "src/main/resources")));
+        main.getJava().setSrcDirs(Collections.singletonList(out));
+        main.getResources().setSrcDirs(Collections.singletonList(new File(modRoot, "src/main/resources")));
         SourceSet test = jx.getSourceSets().getByName("test");
-        test.getJava().setSrcDirs(java.util.Collections.singletonList(new File(modRoot, "src/test/java")));
+        test.getJava().setSrcDirs(Collections.singletonList(new File(modRoot, "src/test/java")));
         project.getTasks().named("compileJava").configure(t -> t.dependsOn(pre));
         project.getTasks().matching(t -> t.getName().equals("sourcesJar")).configureEach(t -> t.dependsOn(pre));
         project.getTasks().withType(JavaCompile.class).configureEach(t -> {
-            t.getOptions().getRelease().set(java);
+            t.getOptions().getRelease().set(javaVer);
             t.getOptions().setEncoding("UTF-8");
             t.getOptions().getCompilerArgs().add("-Xlint:-options");
         });
-        project.getLogger().lifecycle("E_DX SCREEN TERMINAL PLUS: Minecraft " + mc + ", " + loader + ", Java " + java);
+        project.getLogger().lifecycle("E_DX SCREEN TERMINAL PLUS: Minecraft " + mc + ", " + loader + ", Java " + javaVer);
     }
 }
