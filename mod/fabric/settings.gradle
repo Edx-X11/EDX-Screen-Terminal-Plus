@@ -1,0 +1,9 @@
+pluginManagement {
+    includeBuild('../build-logic')
+    repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+rootProject.name = 'edx-screen-terminal-fabric'

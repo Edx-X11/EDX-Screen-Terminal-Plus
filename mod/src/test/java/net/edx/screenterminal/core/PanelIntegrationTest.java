@@ -19,7 +19,7 @@ class PanelIntegrationTest {
     @Test
     void fullSession() throws Exception {
         String url = System.getenv("EDX_PANEL_URL");
-        assumeTrue(url != null && !url.isBlank(), "EDX_PANEL_URL not set");
+        assumeTrue(url != null && !url.trim().isEmpty(), "EDX_PANEL_URL not set");
 
         // First contact: the certificate isn't trusted yet, nothing is sent
         PanelClient.UntrustedCertificateException first = assertThrows(PanelClient.UntrustedCertificateException.class,

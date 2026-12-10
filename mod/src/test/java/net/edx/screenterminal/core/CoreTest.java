@@ -6,7 +6,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,7 +48,7 @@ class CoreTest {
 
     @Test
     void soapIsEscaped() {
-        String x = Upnp.envelope("urn:svc", "AddPortMapping", Map.of("NewPortMappingDescription", "<a&b>\"'"));
+        String x = Upnp.envelope("urn:svc", "AddPortMapping", java.util.Collections.singletonMap("NewPortMappingDescription", "<a&b>\"'"));
         assertTrue(x.contains("<NewPortMappingDescription>&lt;a&amp;b&gt;&quot;&apos;</NewPortMappingDescription>"));
         assertTrue(x.contains("<u:AddPortMapping xmlns:u=\"urn:svc\">"));
     }
@@ -76,8 +75,8 @@ class CoreTest {
         assertEquals("https://h:25580/", back.panelAddress);
         assertEquals("abc", back.sessionToken);
         assertEquals(25565, back.hostPort);
-        assertFalse(Files.readString(f).toLowerCase().contains("password"));
-        Files.writeString(f, "{broken");
+        assertFalse(new String(Files.readAllBytes(f), java.nio.charset.StandardCharsets.UTF_8).toLowerCase().contains("password"));
+        Files.write(f, "{broken".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         assertEquals("", ModConfig.load(f).panelAddress);
     }
 }

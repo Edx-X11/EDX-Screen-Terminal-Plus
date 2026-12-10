@@ -1,6 +1,10 @@
-build/
 .gradle/
+build/
 run/
-out/
-*.iml
+*/build/
+*/run/
+*/.gradle/
+build-logic/build/
 .idea/
+*.iml
+out/

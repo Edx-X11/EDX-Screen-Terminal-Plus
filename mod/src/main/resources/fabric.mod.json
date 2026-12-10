@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "edx-screen-terminal",
+  "id": "edx_screen_terminal",
   "version": "${version}",
   "name": "E_DX SCREEN TERMINAL PLUS",
   "description": "Run your E_DX SCREEN TERMINAL PLUS server panel from inside Minecraft (press J), and host your singleplayer world for friends with automatic router port forwarding.",
@@ -11,15 +11,18 @@
     "issues": "https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/issues"
   },
   "license": "MIT",
-  "icon": "assets/edx-screen-terminal/icon.png",
+  "icon": "assets/edx_screen_terminal/icon.png",
   "environment": "client",
   "entrypoints": {
-    "client": ["net.edx.screenterminal.client.EdxTerminalClient"]
+    "client": ["net.edx.screenterminal.fabric.EdxTerminalFabric"]
   },
   "depends": {
-    "fabricloader": ">=0.20.1",
-    "minecraft": "~26.3",
-    "java": ">=25",
+    "fabricloader": ">=0.14.0",
+    "minecraft": "${mc_range}",
+    "java": ">=${java}",
     "fabric-api": "*"
-  }
+  },
+  "breaks": {
+    "edx-screen-terminal": "*"
+  }${mixins}
 }

@@ -1,0 +1,138 @@
+# Builds the mod for every Minecraft version and loader, runs the unit tests on each version's
+# Java, then starts a real Minecraft client of that version on a virtual screen and lets the mod's
+# self-test log in to a test panel, run the test server, send a command and open every screen.
+name: Mod (all versions)
+
+on:
+  push:
+    branches: [main]
+    paths: ['mod/**', 'lib/**', 'test/**', 'tools/mod-selftest.sh', '.github/workflows/mod.yml']
+  pull_request:
+    paths: ['mod/**', 'lib/**', 'test/**', 'tools/mod-selftest.sh', '.github/workflows/mod.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-logic:
+    name: Build tools (preprocessor tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: cd mod && ./gradlew -p build-logic test --console=plain
+
+  mod:
+    needs: build-logic
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { loader: fabric, mc: '1.14.4' }
+          - { loader: fabric, mc: '1.15.2' }
+          - { loader: fabric, mc: '1.16.5' }
+          - { loader: fabric, mc: '1.17.1' }
+          - { loader: fabric, mc: '1.18.2' }
+          - { loader: fabric, mc: '1.19.4' }
+          - { loader: fabric, mc: '1.20.1' }
+          - { loader: fabric, mc: '1.20.4' }
+          - { loader: fabric, mc: '1.20.6' }
+          - { loader: fabric, mc: '1.21.1' }
+          - { loader: fabric, mc: '1.21.4' }
+          - { loader: fabric, mc: '1.21.8' }
+          - { loader: fabric, mc: '1.21.11' }
+          - { loader: fabric, mc: '26.1.2' }
+          - { loader: fabric, mc: '26.2' }
+          - { loader: fabric, mc: '26.3' }
+          - { loader: fabric, mc: '26.4' }
+          - { loader: neoforge, mc: '1.20.4' }
+          - { loader: neoforge, mc: '1.20.6' }
+          - { loader: neoforge, mc: '1.21.1' }
+          - { loader: neoforge, mc: '1.21.4' }
+          - { loader: neoforge, mc: '1.21.8' }
+          - { loader: neoforge, mc: '1.21.11' }
+          - { loader: neoforge, mc: '26.1.2' }
+          - { loader: neoforge, mc: '26.2' }
+          - { loader: neoforge, mc: '26.3' }
+          - { loader: neoforge, mc: '26.4' }
+          - { loader: fabric, mc: '1.20.1', quilt: true }
+          - { loader: fabric, mc: '1.21.1', quilt: true }
+    name: ${{ matrix.quilt && 'quilt' || matrix.loader }} ${{ matrix.mc }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            16
+            17
+            21
+            25
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Pick the Quilt loader
+        if: matrix.quilt
+        run: |
+          Q=$(curl -fsSL https://meta.quiltmc.org/v3/versions/loader | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const l=JSON.parse(d).find(v=>!/beta|alpha|rc/.test(v.version));console.log(l.version)})")
+          echo "Quilt loader $Q"
+          echo "EXTRA=-Pquilt_loader=$Q" >> "$GITHUB_ENV"
+      - name: Start a test panel
+        run: |
+          node test/panel-for-mod.js 25611 > /tmp/panel.log 2>&1 &
+          for i in $(seq 1 40); do grep -q READY /tmp/panel.log && break; sleep 0.5; done
+          cat /tmp/panel.log
+          echo "EDX_PANEL_URL=https://127.0.0.1:25611" >> "$GITHUB_ENV"
+      - name: Build and unit tests (on Minecraft ${{ matrix.mc }}'s Java)
+        run: cd mod && ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace
+      - name: Unit test results
+        if: always()
+        run: |
+          for f in mod/${{ matrix.loader }}/build/test-results/test/*.xml; do [ -f "$f" ] && grep -oE '<testsuite [^>]*' "$f" | grep -oE 'name="[^"]*"|tests="[0-9]+"|skipped="[0-9]+"|failures="[0-9]+"|errors="[0-9]+"' | paste -sd' '; done
+          grep -l "<failure" mod/${{ matrix.loader }}/build/test-results/test/*.xml 2>/dev/null | xargs -r cat
+      - name: Check the jars
+        run: |
+          cd mod/${{ matrix.loader }}/build/libs && ls -l
+          for J in $(ls *.jar | grep -v sources); do
+            echo "== $J"
+            unzip -l "$J" | grep -E "EdxTerminal|McScreen|TerminalPage|en_us.json|icon.png|mod.json|mods.toml|mixins" | awk '{print $4}'
+            rm -rf /tmp/j && mkdir /tmp/j && unzip -q -o "$J" -d /tmp/j
+            # Only one loader's entry point may be in a jar, and the version must be filled in
+            if [ "${{ matrix.loader }}" = fabric ]; then test ! -s /tmp/j/net/edx/screenterminal/neoforge/EdxTerminalNeoForge.class; grep -q '"version": "2' /tmp/j/fabric.mod.json; fi
+            if [ "${{ matrix.loader }}" = neoforge ]; then test ! -e /tmp/j/net/edx/screenterminal/fabric/EdxTerminalFabric.class; grep -qE 'version *= *"2' /tmp/j/META-INF/*mods.toml; fi
+            ! grep -rl '\${' /tmp/j --include=*.json --include=*.toml
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod-${{ matrix.quilt && 'quilt' || matrix.loader }}-${{ matrix.mc }}
+          path: mod/${{ matrix.loader }}/build/libs/*.jar
+      - name: Install a virtual screen
+        run: |
+          for i in 1 2 3; do sudo apt-get update -q && sudo apt-get install -y -q xvfb mesa-utils libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 imagemagick x11-apps && break; sleep 10; done
+      - name: In-game self-test (a real Minecraft ${{ matrix.mc }} client)
+        timeout-minutes: 30
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" bash tools/mod-selftest.sh ${{ matrix.loader }} ${{ matrix.mc }} $EXTRA
+      - name: Screenshots (base64, so they can be read from the log)
+        if: always()
+        run: |
+          for f in /tmp/edx-selftest-*/shots/*.png; do
+            [ -f "$f" ] || continue
+            convert "$f" -resize 960x -quality 70 "${f%.png}.jpg"
+            echo "SHOT-BEGIN $(basename "$f")"; base64 -w 0 "${f%.png}.jpg" | fold -w 50000; echo; echo "SHOT-END"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-${{ matrix.quilt && 'quilt' || matrix.loader }}-${{ matrix.mc }}
+          path: /tmp/edx-selftest-*/

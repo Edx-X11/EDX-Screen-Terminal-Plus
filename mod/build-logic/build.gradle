@@ -1,0 +1,20 @@
+// The mod's own Gradle plugin: picks the Minecraft version (-Pmc=...), reads its settings from
+// versions/<mc>.properties and turns the shared source into that version's code.
+plugins {
+    id 'java-gradle-plugin'
+}
+repositories { mavenCentral() }
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+test { useJUnitPlatform() }
+gradlePlugin {
+    plugins {
+        multiversion {
+            id = 'edx.multiversion'
+            implementationClass = 'EdxMultiversionPlugin'
+        }
+    }
+}

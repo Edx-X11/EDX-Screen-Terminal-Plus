@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "MIT"
+issueTrackerURL = "https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/issues"
+
+[[mods]]
+modId = "edx_screen_terminal"
+version = "${version}"
+displayName = "E_DX SCREEN TERMINAL PLUS"
+authors = "E_DX (Edx-X11)"
+displayURL = "https://github.com/Edx-X11/EDX-Screen-Terminal-Plus"
+logoFile = "assets/edx_screen_terminal/icon.png"
+description = '''
+Run your E_DX SCREEN TERMINAL PLUS server panel from inside Minecraft (press J), and host your singleplayer world for friends with automatic router port forwarding.
+'''
+
+[[dependencies.edx_screen_terminal]]
+modId = "neoforge"
+type = "required"
+${mandatory}
+versionRange = "${neo_range}"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.edx_screen_terminal]]
+modId = "minecraft"
+type = "required"
+${mandatory}
+versionRange = "${mc_range}"
+ordering = "NONE"
+side = "CLIENT"
