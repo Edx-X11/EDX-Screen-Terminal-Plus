@@ -11,7 +11,8 @@ rm -rf "$OUT"; mkdir -p "$OUT/shots"
 export EDX_SELFTEST="$OUT/result.txt"
 cd "$ROOT/mod"
 TASK=runClient
-./gradlew -p "$LOADER" -Pmc="$MC" "$@" --console=plain $TASK > "$OUT/game.log" 2>&1 &
+# Without CI set, Loom doesn't start its own hidden screen, so the game draws on ours (for screenshots)
+env -u CI ./gradlew -p "$LOADER" -Pmc="$MC" "$@" --console=plain $TASK > "$OUT/game.log" 2>&1 &
 GAME=$!
 seen=0
 deadline=$(( $(date +%s) + 1500 ))

@@ -1,6 +1,6 @@
 // E_DX SCREEN TERMINAL PLUS for Fabric (and Quilt), any Minecraft version from 1.14.4 to 26.4.
-//   ../gradlew -p fabric -Pmc=1.20.1 build          -> build/libs/edx-screen-terminal-fabric-<ver>+mc1.20.1.jar
-//                                                      and ...-quilt-<ver>+mc1.20.1.jar
+//   ../gradlew -p fabric -Pmc=1.20.1 build          -> build/libs/edx-screen-terminal-fabric-<ver>-mc1.20.1.jar
+//                                                      and edx-screen-terminal-quilt-<ver>-mc1.20.1.jar
 //   ../gradlew -p fabric -Pmc=1.20.1 runClient      (try it in a dev client)
 // The versions and dependencies for each Minecraft version are in ../versions/<mc>.properties.
 plugins {
@@ -15,7 +15,9 @@ boolean obf = project.obfuscated.toBoolean()
 apply plugin: obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
 
 String mcVer = project.mc
-version = "${project.mod_version}+mc${mcVer}"
+// Files: edx-screen-terminal-<loader>-2.1.0-mc1.20.1.jar; inside the mod: version 2.1.0+mc1.20.1
+version = "${project.mod_version}-mc${mcVer}"
+String metaVersion = "${project.mod_version}+mc${mcVer}"
 group = 'net.edx.screenterminal'
 base { archivesName = 'edx-screen-terminal-fabric' }
 
@@ -51,8 +53,13 @@ dependencies {
 // Running on Quilt in the dev client: Loom only reads Fabric's installer file, so add the
 // libraries Quilt's own installer file (quilt_installer.json in the loader jar) lists.
 if (quiltLoader) {
-    def ql = configurations.detachedConfiguration(dependencies.create("org.quiltmc:quilt-loader:${quiltLoader}@jar"))
-    def zip = new java.util.zip.ZipFile(ql.singleFile)
+    // Read straight from Quilt's maven: resolving through Gradle this early upsets Loom
+    def cached = file("${gradle.gradleUserHomeDir}/caches/edx/quilt-loader-${quiltLoader}.jar")
+    if (!cached.isFile()) {
+        cached.parentFile.mkdirs()
+        new URL("https://maven.quiltmc.org/repository/release/org/quiltmc/quilt-loader/${quiltLoader}/quilt-loader-${quiltLoader}.jar").withInputStream { i -> cached.withOutputStream { it << i } }
+    }
+    def zip = new java.util.zip.ZipFile(cached)
     def entry = zip.getEntry('quilt_installer.json')
     if (entry) {
         def json = new groovy.json.JsonSlurper().parse(zip.getInputStream(entry))
@@ -60,7 +67,7 @@ if (quiltLoader) {
         libs.collect { it.url }.unique().findAll { it }.each { u -> repositories.maven { url = u } }
         dependencies { libs.each { runtimeOnly it.name } }
         logger.lifecycle("Quilt loader ${quiltLoader}: added ${libs.size()} loader libraries for the dev client")
-    }
+    } else logger.warn("Quilt loader ${quiltLoader} has no quilt_installer.json")
     zip.close()
 }
 
@@ -80,7 +87,7 @@ def apiParts = project.fabric_api.toString().tokenize('.+')
 String apiId = (apiParts[0].toInteger() == 0 && apiParts[1].toInteger() < 75) ? 'fabric' : 'fabric-api'
 def props = [
     api_id        : apiId,
-    version       : project.version.toString(),
+    version       : metaVersion,
     quilt_mc      : mcParts.size() == 1 ? "\"${mcParts[0]}\"" : '{ "all": [' + mcParts.collect { "\"${it}\"" }.join(', ') + '] }',
     mc_range      : project.fabric_mc_range,
     java          : project.java,

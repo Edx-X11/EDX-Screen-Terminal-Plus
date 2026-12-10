@@ -1,5 +1,5 @@
 // E_DX SCREEN TERMINAL PLUS for NeoForge, Minecraft 1.20.4 to 26.4.
-//   ../gradlew -p neoforge -Pmc=1.21.1 build     -> build/libs/edx-screen-terminal-neoforge-<ver>+mc1.21.1.jar
+//   ../gradlew -p neoforge -Pmc=1.21.1 build     -> build/libs/edx-screen-terminal-neoforge-<ver>-mc1.21.1.jar
 //   ../gradlew -p neoforge -Pmc=1.21.1 runClient
 plugins {
     id 'edx.multiversion' apply false
@@ -11,7 +11,9 @@ if (!project.hasProperty('neoforge')) throw new GradleException("NeoForge has no
 apply plugin: 'net.neoforged.moddev'
 
 String mcVer = project.mc
-version = "${project.mod_version}+mc${mcVer}"
+// Files: edx-screen-terminal-<loader>-2.1.0-mc1.20.1.jar; inside the mod: version 2.1.0+mc1.20.1
+version = "${project.mod_version}-mc${mcVer}"
+String metaVersion = "${project.mod_version}+mc${mcVer}"
 group = 'net.edx.screenterminal'
 base { archivesName = 'edx-screen-terminal-neoforge' }
 
@@ -44,7 +46,7 @@ dependencies {
 tasks.withType(Test).configureEach { useJUnitPlatform() }
 
 def props = [
-    version : project.version.toString(),
+    version : metaVersion,
     mc_range: project.neoforge_mc_range,
     neo_range: '[' + project.neoforge.toString().split('\\.')[0..1].join('.') + ',)',
     // 1.20.4's loader wants mandatory=true; newer ones use type="required"

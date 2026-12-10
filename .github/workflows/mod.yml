@@ -93,7 +93,10 @@ jobs:
           cat /tmp/panel.log
           echo "EDX_PANEL_URL=https://127.0.0.1:25611" >> "$GITHUB_ENV"
       - name: Build and unit tests (on Minecraft ${{ matrix.mc }}'s Java)
-        run: cd mod && ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace
+        # Maven Central sometimes drops a download; one retry covers it
+        run: |
+          cd mod
+          ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace || { echo "Retrying once..."; sleep 30; ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace; }
       - name: Unit test results
         if: always()
         run: |
@@ -107,8 +110,8 @@ jobs:
             unzip -l "$J" | grep -E "EdxTerminal|McScreen|TerminalPage|en_us.json|icon.png|mod.json|mods.toml|mixins" | awk '{print $4}'
             rm -rf /tmp/j && mkdir /tmp/j && unzip -q -o "$J" -d /tmp/j
             # Only one loader's entry point may be in a jar, and the version must be filled in
-            if [ "${{ matrix.loader }}" = fabric ]; then test ! -s /tmp/j/net/edx/screenterminal/neoforge/EdxTerminalNeoForge.class; grep -q '"version": "2' /tmp/j/fabric.mod.json; fi
-            if [ "${{ matrix.loader }}" = neoforge ]; then test ! -e /tmp/j/net/edx/screenterminal/fabric/EdxTerminalFabric.class; grep -qE 'version *= *"2' /tmp/j/META-INF/*mods.toml; fi
+            if [ "${{ matrix.loader }}" = fabric ]; then test ! -s /tmp/j/net/edx/screenterminal/neoforge/EdxTerminalNeoForge.class; grep -q '"version": "[0-9]' /tmp/j/fabric.mod.json; fi
+            if [ "${{ matrix.loader }}" = neoforge ]; then test ! -e /tmp/j/net/edx/screenterminal/fabric/EdxTerminalFabric.class; grep -qE 'version *= *"[0-9]' /tmp/j/META-INF/*mods.toml; fi
             ! grep -rl '\${' /tmp/j --include=*.json --include=*.toml
           done
       - uses: actions/upload-artifact@v4
