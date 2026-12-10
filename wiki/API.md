@@ -33,7 +33,9 @@ POST /api/login        {"username":"Matt","password":"..."}
 | `GET/POST /api/shares`, `DELETE /api/shares/:id` | shares | |
 | `GET /api/software`, `/api/software/paper[?version=]`, `/api/software/fabric`, `POST /api/software/install` | paper | |
 | `GET /api/plugins`, `/api/plugins/search?source=&type=&q=`, `POST /api/plugins/install`, `GET /api/plugins/updates`, `POST /api/plugins/update/toggle/remove`, `POST /api/datapacks/create` | plugins | |
-| `GET/POST /api/backups`, `DELETE /api/backups/:file` | backups | |
+| `GET/POST /api/backups`, `DELETE /api/backups/:file` | backups | `GET` also returns `auto`: settings, presets, last and next |
+| `PUT /api/backups/auto` | backups | `{enabled, hours, what, keep, onlyWhenUsed}` |
+| `POST /api/eula` | settings | `{accept: true}` writes `eula=true`. `GET /api/status` has `eula: {accepted, needed, folder}` |
 | `GET/PUT /api/schedules` | schedules | |
 | `GET/POST /api/users`, `PUT/DELETE /api/users/:name`, `GET /api/audit` | users | |
 | `GET /api/network`, `POST /api/network/upnp`, `POST /api/network/tunnel` | network | |

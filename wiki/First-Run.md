@@ -27,8 +27,14 @@ The code is also saved in `.edx-terminal/SETUP-CODE.txt` until you use it.
 
 ## Then
 
-1. **Dashboard → Start.** Watch it boot in the **Console** (F2).
-2. **The EULA.** If the panel says to accept it, go to **Settings → Server start → I accept the Minecraft EULA**.
+1. **The Minecraft EULA.** The first time you log in, if `eula.txt` doesn't say `eula=true` yet, the panel asks:
+   > **Accept the Minecraft EULA in your server directory to start the server.**
+
+   The prompt shows which folder it means and links to the EULA ([aka.ms/MinecraftEULA](https://aka.ms/MinecraftEULA)). Tick **I have read and accept the Minecraft EULA**, then press **Accept and continue**. The panel writes `eula=true` to `eula.txt` in that folder.
+   - **Not now** closes the prompt. The Dashboard keeps an **Accept the EULA** bar, and pressing **Start** asks again.
+   - Only accounts that can change settings (owner, admin) can accept it. Other roles are told to ask the owner.
+   - If you use a custom start command (Settings → Server start), the panel doesn't ask.
+2. **Dashboard → Start.** Watch it boot in the **Console** (F2).
 3. **Java.** If it says Java wasn't found, set the full path to `java.exe` in **Settings → Server start** (Minecraft 26.x needs Java 25).
 4. **More accounts.** Add accounts for your staff under **Users** (see [Users and Roles](Users-and-Roles)).
 

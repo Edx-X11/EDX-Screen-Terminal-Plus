@@ -296,7 +296,7 @@
     var players = h('div');
     if (can('power')) {
       [['start', 'Start', 'primary'], ['restart', 'Restart', ''], ['stop', 'Stop', ''], ['kill', 'Kill', 'danger']].forEach(function (b) {
-        power.appendChild(h('button', { class: 'btn ' + b[2], onclick: function () {
+        power.appendChild(h('button', { class: 'btn ' + b[2], 'data-action': b[0], onclick: function () {
           var go = b[0] === 'kill' ? confirmBox('Kill the server?', 'Killing doesn\'t save the world. Only use it if Stop doesn\'t work.', true)
             : (b[0] === 'start' || b[0] === 'restart') && S.eulaNeeded ? eulaPrompt(S.eulaInfo) : Promise.resolve(true);
           go.then(function (ok) { if (ok) run(api('POST', '/api/power', { action: b[0] })).then(load); });
@@ -326,6 +326,11 @@
         }
         refreshStatusbar();
         stateEl.textContent = s.server.state.toUpperCase();
+        var st = s.server.state, up = st === 'running' || st === 'starting';
+        Array.prototype.forEach.call(power.querySelectorAll('button[data-action]'), function (btn) {
+          var a = btn.getAttribute('data-action');
+          btn.disabled = a === 'start' ? up || st === 'stopping' : a === 'kill' ? st === 'stopped' || st === 'crashed' : !up;
+        });
         stateEl.className = 'big state-' + s.server.state;
         clear(info).appendChild(h('div', null,
           h('div', { text: s.server.version || (s.software.type !== 'unknown' ? s.software.type + ' ' + (s.software.minecraft || '') : 'Version shows once started') }),
@@ -1150,7 +1155,7 @@
         } }, 'Change password'))),
       box('Look and feel', field('Theme', themeSel), h('p', { class: 'muted small', text: 'Keyboard: F1 Dashboard, F2 Console, F3 Players, F4 Files, F5 Plugins, F6 Software, F7 Backups, F8 Schedules, F9 Settings, F10 Users.' })),
       box('About', h('p', null, h('b', { text: 'E_DX SCREEN TERMINAL PLUS ' + S.state.version })), h('p', { class: 'muted', text: 'Free and open source under the MIT licence, by EDX_X11. Inspired by Multicraft, Crafty Controller, MS-DOS and early Linux consoles.' }),
-        h('p', null, h('a', { href: 'https://github.com/Edx-X11/webterminal-concept', target: '_blank', rel: 'noopener', text: 'Source code and wiki on GitHub' })))));
+        h('p', null, h('a', { href: 'https://github.com/Edx-X11/EDX-Screen-Terminal-Plus', target: '_blank', rel: 'noopener', text: 'Source code and wiki on GitHub' })))));
   };
 
   // Errors are already shown as toasts by run(); don't also report them as page errors.

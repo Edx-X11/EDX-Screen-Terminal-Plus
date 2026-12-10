@@ -32,7 +32,17 @@ Settings live in **`edx-terminal.json`** in the server folder. Change them in th
     "requireTls": true
   },
   "share": { "enabled": true, "defaultHours": 24 },
-  "backups": { "folder": "backups", "keep": 10 },
+  "backups": {
+    "folder": "backups",
+    "keep": 10,                 // manual backups to keep
+    "auto": {
+      "enabled": true,
+      "hours": 10,              // 5, 10, 24 or any whole number 1-168
+      "what": "world",          // world or full
+      "keep": 10,               // automatic backups to keep
+      "onlyWhenUsed": true      // skip if the server wasn't started since the last one
+    }
+  },
   "network": { "upnp": false, "upnpGamePort": true, "upnpPanel": false, "upnpFtp": false },
   "plugins": { "defaultSource": "modrinth" },
   "schedules": []

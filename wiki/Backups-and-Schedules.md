@@ -10,8 +10,28 @@
 **How it works:**
 - **While the server runs,** the panel sends `save-off` and `save-all flush`, waits for the save to finish, makes the zip, then sends `save-on`. The copy on disk is consistent and the server keeps running.
 - **Where they go:** zips are saved in `backups/` (you can change this in Settings), so you can download them from the Backups page, Files, FTP or a share link.
-- **Old backups** beyond the **Keep** number (10 by default) are deleted automatically.
+- **Old backups** beyond the **Keep** number (10 by default) are deleted automatically. Manual and automatic backups each have their own Keep number.
 - **Big worlds are fine:** files are streamed, and zips over 4 GB use ZIP64.
+
+## Automatic backups
+
+**On by default: a world backup every 10 hours.** Change it in the **Automatic backups** box on the Backups page.
+
+| Setting | Choices |
+|---|---|
+| **How often** | **Every 5 hours**, **every 10 hours**, **every 24 hours**, or **Custom**: any whole number of hours from 1 to 168 (one week) |
+| **What to back up** | The world (world, nether, end) or everything |
+| **Keep** | How many automatic backups to keep (1-200, 10 by default) |
+| **Skip when unused** | Skips the backup if nobody started the server since the last one, so the disk doesn't fill with identical copies (on by default) |
+
+**Good to know:**
+- **Names and pruning:** automatic backups are named `backup-auto-world-<date>.zip` (or `backup-auto-full-…`). They're pruned separately from manual ones, so they never delete a backup you made by hand.
+- **Timing:**
+  - the first automatic backup happens one interval after the panel first starts
+  - the page shows when the next one is due, and when the last one was made
+  - the timer survives panel restarts (it's kept in `.edx-terminal/auto-backup.json`)
+- **Failures:** if a backup fails (for example, the disk is full), the console says so, the Backups page shows the error, and it tries again 15 minutes later.
+- **Other times:** for backups at a fixed time (say 03:50 every night), use a **Schedule** instead (see below).
 
 **Restoring:**
 1. Stop the server.

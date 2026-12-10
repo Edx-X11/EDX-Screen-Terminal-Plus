@@ -2,7 +2,7 @@
 
 ## Pick a download
 
-From the [latest release](https://github.com/Edx-X11/webterminal-concept/releases/latest):
+From the [latest release](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/releases/latest):
 
 | Your system | Download | Node.js |
 |---|---|---|
@@ -93,8 +93,8 @@ su -l minecraft -c '/home/minecraft/edx/edx-screen-terminal.sh /home/minecraft/s
 ## From source
 
 ```sh
-git clone https://github.com/Edx-X11/webterminal-concept.git
-node webterminal-concept/bin/edx-terminal.js /path/to/server
+git clone https://github.com/Edx-X11/EDX-Screen-Terminal-Plus.git
+node EDX-Screen-Terminal-Plus/bin/edx-terminal.js /path/to/server
 ```
 
 There's nothing to `npm install`: it has no dependencies.
