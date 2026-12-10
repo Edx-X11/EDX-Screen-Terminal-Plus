@@ -67,7 +67,7 @@ jobs:
       - name: Print in-game screenshots (base64, for reviewing from the log)
         if: always()
         run: |
-          find build/run/clientGameTest -name 'edx-*.png' | sort | while read -r f; do
+          find build/run -name '*.png' -path '*screenshot*' | sort | while read -r f; do
             echo "SHOT-BEGIN $(basename "$f")"; base64 -w 0 "$f"; echo; echo "SHOT-END"
           done
       - name: Save in-game screenshots and logs

@@ -26,8 +26,26 @@ jobs:
           node-version: '22'
       - run: node test/run.js
 
-  release:
+  mod:
     needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the Fabric mod
+        working-directory: fabric-mod
+        run: ./gradlew build -Pmod_version=${{ inputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mod
+          path: fabric-mod/build/libs/edx-screen-terminal-fabric-${{ inputs.version }}.jar
+
+  release:
+    needs: [test, mod]
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
@@ -49,6 +67,10 @@ jobs:
           get "$NODE_MODERN" "node-v$NODE_MODERN-win-x64.zip"
           get "$NODE_WIN7" "node-v$NODE_WIN7-win-x64.zip"
           get "$NODE_MODERN" "node-v$NODE_MODERN-linux-x64.tar.xz"
+      - uses: actions/download-artifact@v4
+        with:
+          name: mod
+          path: mod
       - name: Build the packages
         run: |
           set -e
@@ -71,6 +93,7 @@ jobs:
           # Any OS with Node 12+ (OpenBSD, FreeBSD, macOS, ARM boards)
           d="build/$NAME-$VERSION-any-os"; base "$d"
           (cd build && tar -czf "../dist/$NAME-$VERSION-any-os.tar.gz" "$NAME-$VERSION-any-os")
+          cp mod/*.jar dist/
           (cd dist && sha256sum * > SHA256SUMS)
           ls -la dist
       - name: Publish the release
@@ -84,6 +107,7 @@ jobs:
           | \`EDX-Screen-Terminal-Plus-$VERSION-windows7.zip\` | Windows 7 / 8 / 8.1 (Node.js 13.14 included) |
           | \`EDX-Screen-Terminal-Plus-$VERSION-linux-x64.tar.gz\` | Linux x64 (Node.js included) |
           | \`EDX-Screen-Terminal-Plus-$VERSION-any-os.tar.gz\` | OpenBSD, FreeBSD, macOS, ARM: install Node.js 12+ first |
+          | \`edx-screen-terminal-fabric-$VERSION.jar\` | Fabric mod for Minecraft 26.3 (needs Fabric API and Java 25) |
           | \`SHA256SUMS\` | checksums |
 
           Unzip anywhere, then double-click **EDX Screen Terminal Plus.cmd** (Windows) or run \`./edx-screen-terminal.sh\`.
