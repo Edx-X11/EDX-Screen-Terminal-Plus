@@ -548,12 +548,26 @@
     log('plugin installed', { by: W.me.name, file: file });
     return { ok: true, file: file, needsRestart: true };
   });
-  on('GET', /^\/api\/plugins\/updates$/, 'plugins', function () {
-    return { updates: W.plugins.filter(function (p) { return p.name === 'LuckPerms'; }).map(function (p) { return { file: p.file, current: p.version, latest: '5.5.18' }; }),
-      unknown: W.plugins.filter(function (p) { return p.name === 'Essentials'; }).map(function (p) { return p.file; }) };
+  on('GET', /^\/api\/plugins\/updates(\?|$)/, 'plugins', function (b, url) {
+    var items;
+    if (q(url, 'target') === 'datapacks') {
+      items = W.datapacks.map(function (d) {
+        return d.folder ? { file: d.file, name: d.file, current: null, source: 'unknown', status: 'local', latest: null, url: null, canUpdate: false }
+          : { file: d.file, name: d.file, current: '2.5.1', source: 'modrinth', status: 'update', latest: '2.5.6', url: 'https://modrinth.com/', canUpdate: true };
+      });
+    } else {
+      items = W.plugins.map(function (p) {
+        if (p.name === 'LuckPerms') return { file: p.file, name: p.name, current: p.version, source: 'modrinth', status: p.version === '5.5.18' ? 'current' : 'update', latest: '5.5.18', url: 'https://modrinth.com/plugin/luckperms', canUpdate: p.version !== '5.5.18' };
+        if (p.name === 'Essentials') return { file: p.file, name: p.name, current: p.version, source: 'spigot-name', status: 'maybe', latest: '2.22.2', url: 'https://www.spigotmc.org/resources/', canUpdate: false, note: 'Matched by name on SpigotMC. Check the page before updating.' };
+        if (p.name === 'spark' || p.name === 'Chunky') return { file: p.file, name: p.name, current: p.version, source: 'modrinth', status: 'current', latest: p.version, url: 'https://modrinth.com/', canUpdate: false };
+        return { file: p.file, name: p.name, current: p.version, source: 'unknown', status: 'unknown', latest: null, url: null, canUpdate: false };
+      });
+    }
+    return { items: items, updates: items.filter(function (i) { return i.status === 'update'; }), unknown: [] };
   });
   on('POST', /^\/api\/plugins\/update$/, 'plugins', function (b) {
     W.plugins.forEach(function (p) { if (p.file === b.file) { p.version = '5.5.18'; p.file = p.file.replace('5.5.17', '5.5.18'); } });
+    W.datapacks.forEach(function (d) { if (d.file === b.file) d.description = 'Updated to 2.5.6'; });
     return { ok: true, file: b.file };
   });
   on('POST', /^\/api\/plugins\/toggle$/, 'plugins', function (b) { W.plugins.forEach(function (p) { if (p.file === b.file) p.enabled = !!b.enable; }); return { ok: true }; });

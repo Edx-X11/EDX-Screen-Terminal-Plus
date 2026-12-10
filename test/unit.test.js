@@ -191,3 +191,95 @@ test('plugin.yml top-level fields', function () {
   assert.strictEqual(y.authors, 'a, b');
   assert.strictEqual(y.description, 'Hi');
 });
+
+test('version numbers compare the way people expect', function () {
+  const cmp = require('../lib/plugins').compareVersions;
+  assert.strictEqual(cmp('2.22.2', '2.22.1'), 1);
+  assert.strictEqual(cmp('v5.5.18', '5.5.17'), 1);
+  assert.strictEqual(cmp('1.10.142-paper', '1.10.142'), 0);
+  assert.strictEqual(cmp('2.21.0', '2.21.0-dev+12'), 1);
+  assert.strictEqual(cmp('1.4', '1.4.0'), 0);
+  assert.strictEqual(cmp('1.9', '1.10'), -1);
+  assert.ok(isNaN(cmp('latest', '1.0')));
+  assert.ok(isNaN(cmp(null, '1.0')));
+});
+
+test('update check: Modrinth by hash, SpigotMC by tracked id and by name, datapacks', async function () {
+  const { Plugins } = require('../lib/plugins');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edx-upd-'));
+  fs.mkdirSync(path.join(dir, 'plugins'));
+  fs.mkdirSync(path.join(dir, 'world', 'datapacks', 'local_pack'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'world', 'datapacks', 'local_pack', 'pack.mcmeta'), '{"pack":{"description":"x","min_format":[121,0],"max_format":[121,0]}}');
+  const makeZip = async function (file, entries) {
+    const chunks = [];
+    const sink = new (require('stream').Writable)({ write: function (c, e, cb) { chunks.push(c); cb(); } });
+    const w = new zip.ZipWriter(sink);
+    for (const name of Object.keys(entries)) await w.addBuffer(name, Buffer.from(entries[name]));
+    await w.finish();
+    fs.writeFileSync(file, Buffer.concat(chunks));
+  };
+  const jar = function (file, name, version) {
+    return makeZip(path.join(dir, 'plugins', file), { 'plugin.yml': 'name: ' + name + '\nversion: ' + version + '\nmain: x.Y\n' });
+  };
+  await jar('FromModrinth.jar', 'FromModrinth', '1.0.0');
+  await jar('OldModrinth.jar', 'OldModrinth', '3.0.0');
+  await jar('Tracked.jar', 'Tracked', '2.0');
+  await jar('Essentials.jar', 'Essentials', '2.22.1');
+  await jar('Mystery.jar', 'Mystery', '0.1');
+  const zipPack = path.join(dir, 'world', 'datapacks', 'terralith.zip');
+  await makeZip(zipPack, { 'pack.mcmeta': '{"pack":{"description":"t","min_format":[121,0],"max_format":[121,0]}}' });
+  const sha1 = function (f) { return crypto.createHash('sha1').update(fs.readFileSync(f)).digest('hex'); };
+  const H = {
+    fresh: sha1(path.join(dir, 'plugins', 'FromModrinth.jar')), old: sha1(path.join(dir, 'plugins', 'OldModrinth.jar')),
+    pack: sha1(zipPack)
+  };
+  const cfg = new config.Config(dir);
+  const p = new Plugins(cfg, { current: function () { return { type: 'paper', minecraft: '26.3' }; } });
+  p.remember('Tracked.jar', { source: 'spigot', id: 555, version: '2.0' });
+  const calls = [];
+  p.api = {
+    postJson: async function (url, body) {
+      calls.push(url);
+      if (/version_files\/update$/.test(url)) {
+        const r = {};
+        if (body.hashes.indexOf(H.fresh) >= 0) r[H.fresh] = { project_id: 'aaa', version_number: '1.0.0', files: [{ primary: true, hashes: { sha1: H.fresh } }] };
+        if (body.hashes.indexOf(H.old) >= 0) r[H.old] = { project_id: 'bbb', version_number: '3.1.0', files: [{ primary: true, hashes: { sha1: 'ffff' } }] };
+        if (body.hashes.indexOf(H.pack) >= 0) { assert.deepStrictEqual(body.loaders, ['datapack']); r[H.pack] = { project_id: 'ccc', version_number: '2.5.6', files: [{ primary: true, hashes: { sha1: 'eeee' } }] }; }
+        return r;
+      }
+      const k = {};
+      if (body.hashes.indexOf(H.fresh) >= 0) k[H.fresh] = { project_id: 'aaa', version_number: '1.0.0' };
+      if (body.hashes.indexOf(H.old) >= 0) k[H.old] = { project_id: 'bbb', version_number: '3.0.0' };
+      if (body.hashes.indexOf(H.pack) >= 0) k[H.pack] = { project_id: 'ccc', version_number: '2.5.1' };
+      return k;
+    },
+    getJson: async function (url) {
+      calls.push(url);
+      if (/resources\/555\/versions\/latest/.test(url)) return { name: '2.1' };
+      if (/search\/resources\/Essentials/.test(url)) return [{ id: 9089, name: 'EssentialsX' }, { id: 1, name: 'Essentials' }];
+      if (/resources\/1\/versions\/latest/.test(url)) return { name: '2.22.2' };
+      if (/search\/resources\/Mystery/.test(url)) return [];
+      throw new Error('unexpected ' + url);
+    }
+  };
+  const r = await p.checkUpdates('plugins');
+  const by = {};
+  r.items.forEach(function (it) { by[it.file] = it; });
+  assert.deepStrictEqual([by['FromModrinth.jar'].status, by['FromModrinth.jar'].source], ['current', 'modrinth']);
+  assert.deepStrictEqual([by['OldModrinth.jar'].status, by['OldModrinth.jar'].latest, by['OldModrinth.jar'].current, by['OldModrinth.jar'].canUpdate], ['update', '3.1.0', '3.0.0', true]);
+  assert.deepStrictEqual([by['Tracked.jar'].status, by['Tracked.jar'].source, by['Tracked.jar'].latest, by['Tracked.jar'].canUpdate], ['update', 'spigot', '2.1', true]);
+  assert.deepStrictEqual([by['Essentials.jar'].status, by['Essentials.jar'].source, by['Essentials.jar'].canUpdate], ['maybe', 'spigot-name', false]);
+  assert.strictEqual(by['Mystery.jar'].status, 'unknown');
+  assert.deepStrictEqual(r.updates.map(function (u) { return u.file; }).sort(), ['OldModrinth.jar', 'Tracked.jar']);
+  const d = await p.checkUpdates('datapacks');
+  const dp = {};
+  d.items.forEach(function (it) { dp[it.file] = it; });
+  assert.deepStrictEqual([dp['terralith.zip'].status, dp['terralith.zip'].current, dp['terralith.zip'].latest], ['update', '2.5.1', '2.5.6']);
+  assert.strictEqual(dp.local_pack.status, 'local');
+  // Not "maybe" ones: they need a look at the page first
+  await assert.rejects(p.update('Essentials.jar', 'test', 'plugins'), /No update found/);
+  // Offline: everything just becomes "can't check", nothing throws
+  p.api = { postJson: async function () { throw new Error('offline'); }, getJson: async function () { throw new Error('offline'); } };
+  const off = await p.checkUpdates('plugins');
+  assert.ok(off.items.every(function (it) { return it.status === 'unknown'; }));
+});

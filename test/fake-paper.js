@@ -6,7 +6,10 @@ const t = () => new Date().toTimeString().slice(0, 8);
 const log = (m) => console.log('[' + t() + ' INFO]: ' + m);
 log('Starting minecraft server version 26.3');
 log('This server is running Paper version 26.3-12-main@abc1234 (2026-12-01T09:44:00Z) (Implementing API version 26.3-R0.1-SNAPSHOT)');
-setTimeout(() => { log('Done (1.234s)! For help, type "help"'); }, 300);
+setTimeout(() => {
+  if (process.env.FAKE_PROMPT) process.stdout.write('> [' + t() + ' INFO]: Done (1.234s)! For help, type "help"\n');
+  else log('Done (1.234s)! For help, type "help"');
+}, 300);
 let players = [];
 const rl = readline.createInterface({ input: process.stdin });
 rl.on('line', (line) => {
@@ -26,6 +29,13 @@ rl.on('line', (line) => {
     players = players.filter(p => p !== rest[0]);
     console.log('[' + t() + '] [Server thread/INFO]: ' + rest[0] + ' lost connection: Disconnected');
     console.log('[' + t() + '] [Server thread/INFO]: System chat: Overworld | ' + rest[0] + ' left the game');
+  }
+  // Paper on Windows: the "> " prompt ends up in front of every line, sometimes with a
+  // carriage return and an erase-line code in between
+  else if (cmd === 'prompty') {
+    process.stdout.write('> [' + t() + ' INFO]: TPS from last 1m, 5m, 15m: 19.5, 19.7, 19.9\n');
+    process.stdout.write('>\r\u001b[K[' + t() + ' INFO]: Prompty_Player joined the game\r\n');
+    process.stdout.write('> > [' + t() + ' INFO]: Prompty_Player[/192.0.2.11:5000] logged in with entity id 7 at ([world]0.0, 64.0, 0.0)\n');
   }
   else if (cmd === 'chatjoin') console.log('[' + t() + '] [Async Chat Thread - #0/INFO]: <' + rest[0] + '> ' + rest.slice(1).join(' ') + ' joined the game');
   else if (cmd === 'list') log('There are ' + players.length + ' of a max of 20 players online: ' + players.join(', '));

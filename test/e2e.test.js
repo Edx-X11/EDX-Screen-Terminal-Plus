@@ -87,11 +87,28 @@ test('start, console, odd player names, size, TPS, stop', async function () {
   await sleep(300);
   assert.ok(!app.proc.players.has('Herobrine'), 'chat must not count as a join');
   assert.ok(!app.proc.players.has('Overworld'));
+  await c.post('/api/console', { command: 'prompty' });
+  await until(function () { return app.proc.players.has('Prompty_Player') && app.proc.perf.tps[0] === 19.5; });
+  const shown = app.proc.lines.filter(function (l) { return /Prompty_Player joined/.test(l.text); })[0];
+  assert.ok(shown && /^\[/.test(shown.text), 'the prompt is removed from the shown line: ' + JSON.stringify(shown && shown.text));
+  await c.post('/api/console', { command: 'leave Prompty_Player' });
   await c.post('/api/console', { command: 'quit26 TestPlayer' });
   await until(function () { return !app.proc.players.has('TestPlayer'); });
   r = await c.get('/api/players');
   assert.deepStrictEqual(r.json.online.map(function (p) { return p.name; }).sort(), ['.Bedrock_Steve', 'null']);
   r = await c.post('/api/power', { action: 'stop' });
+  await until(function () { return app.proc.state === 'stopped'; });
+});
+
+test('a server whose lines start with the "> " prompt still reaches RUNNING', async function () {
+  process.env.FAKE_PROMPT = '1';
+  try {
+    await c.post('/api/power', { action: 'start' });
+    await until(function () { return app.proc.state === 'running'; }, 5000);
+  } finally {
+    delete process.env.FAKE_PROMPT;
+  }
+  await c.post('/api/power', { action: 'stop' });
   await until(function () { return app.proc.state === 'stopped'; });
 });
 
