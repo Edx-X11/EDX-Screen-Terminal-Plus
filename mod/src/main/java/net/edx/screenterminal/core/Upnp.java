@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 /**
  * Asks the home router to forward a port (UPnP IGD), the same way the panel's Remote Access page
  * does. The public IP comes from the router itself, so no outside "what's my IP" service is used.
- * Blocking: call it off the game's render thread.
+ * Blocking: call it off the game's render thread. Plain Java 8.
  */
 public final class Upnp {
     private static final String SSDP_ADDR = "239.255.255.250";
@@ -34,11 +34,24 @@ public final class Upnp {
     };
     private static final int MAX_BODY = 1024 * 1024;
 
-    public record Gateway(String control, String service, String name, String localAddress) {
+    public static final class Gateway {
+        private final String control, service, name, localAddress;
+
+        public Gateway(String control, String service, String name, String localAddress) {
+            this.control = control;
+            this.service = service;
+            this.name = name;
+            this.localAddress = localAddress;
+        }
+
+        public String control() { return control; }
+        public String service() { return service; }
+        public String name() { return name; }
+        public String localAddress() { return localAddress; }
     }
 
     private Gateway gateway;
-    private final List<int[]> mapped = new ArrayList<>(); // {port, 0=TCP 1=UDP}
+    private final List<int[]> mapped = new ArrayList<int[]>(); // {port, 0=TCP 1=UDP}
 
     public synchronized Gateway findGateway() throws IOException {
         if (gateway != null) return gateway;
@@ -66,7 +79,7 @@ public final class Upnp {
 
     /** Finds routers with SSDP (UDP multicast). Returns their description addresses. */
     static List<String> discover(int timeoutMs) throws IOException {
-        List<String> found = new ArrayList<>();
+        List<String> found = new ArrayList<String>();
         try (DatagramSocket sock = new DatagramSocket()) {
             sock.setSoTimeout(250);
             InetAddress group = InetAddress.getByName(SSDP_ADDR);
@@ -102,7 +115,14 @@ public final class Upnp {
         }
     }
 
-    private record Reply(int status, String body) {
+    private static final class Reply {
+        final int status;
+        final String body;
+
+        Reply(int status, String body) {
+            this.status = status;
+            this.body = body;
+        }
     }
 
     private static Reply httpText(URL url, String soapAction, String body) throws IOException {
@@ -119,24 +139,30 @@ public final class Upnp {
         }
         int status = c.getResponseCode();
         try (InputStream in = status >= 400 ? c.getErrorStream() : c.getInputStream()) {
-            byte[] data = in == null ? new byte[0] : in.readNBytes(MAX_BODY);
+            byte[] data = in == null ? new byte[0] : readUpTo(in, MAX_BODY);
             return new Reply(status, new String(data, StandardCharsets.UTF_8));
         } finally {
             c.disconnect();
         }
     }
 
+    private static byte[] readUpTo(InputStream in, int max) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while (out.size() < max && (n = in.read(buf, 0, Math.min(buf.length, max - out.size()))) > 0) out.write(buf, 0, n);
+        return out.toByteArray();
+    }
+
     static String xmlEscape(String s) {
         StringBuilder sb = new StringBuilder();
         for (char ch : s.toCharArray()) {
-            switch (ch) {
-                case '<' -> sb.append("&lt;");
-                case '>' -> sb.append("&gt;");
-                case '&' -> sb.append("&amp;");
-                case '\'' -> sb.append("&apos;");
-                case '"' -> sb.append("&quot;");
-                default -> sb.append(ch);
-            }
+            if (ch == '<') sb.append("&lt;");
+            else if (ch == '>') sb.append("&gt;");
+            else if (ch == '&') sb.append("&amp;");
+            else if (ch == '\'') sb.append("&apos;");
+            else if (ch == '"') sb.append("&quot;");
+            else sb.append(ch);
         }
         return sb.toString();
     }
@@ -168,7 +194,7 @@ public final class Upnp {
 
     /** The public IP the router reports, or null if it won't say. */
     public String publicIp() throws IOException {
-        Matcher m = Pattern.compile("<NewExternalIPAddress>([^<]*)</NewExternalIPAddress>").matcher(soap("GetExternalIPAddress", Map.of()));
+        Matcher m = Pattern.compile("<NewExternalIPAddress>([^<]*)</NewExternalIPAddress>").matcher(soap("GetExternalIPAddress", new LinkedHashMap<String, String>()));
         String ip = m.find() ? m.group(1).trim() : "";
         return ip.isEmpty() ? null : ip;
     }
@@ -176,7 +202,7 @@ public final class Upnp {
     /** Forwards {@code port} on the router to this PC (TCP, or UDP for voice chat mods). */
     public synchronized void map(int port, boolean udp, String label) throws IOException {
         Gateway gw = findGateway();
-        Map<String, String> a = new LinkedHashMap<>();
+        Map<String, String> a = new LinkedHashMap<String, String>();
         a.put("NewRemoteHost", "");
         a.put("NewExternalPort", String.valueOf(port));
         a.put("NewProtocol", udp ? "UDP" : "TCP");
@@ -196,10 +222,10 @@ public final class Upnp {
 
     /** Removes every forward this made. Never throws. */
     public synchronized void unmapAll() {
-        List<int[]> list = new ArrayList<>(mapped);
+        List<int[]> list = new ArrayList<int[]>(mapped);
         mapped.clear();
         for (int[] m : list) {
-            Map<String, String> a = new LinkedHashMap<>();
+            Map<String, String> a = new LinkedHashMap<String, String>();
             a.put("NewRemoteHost", "");
             a.put("NewExternalPort", String.valueOf(m[0]));
             a.put("NewProtocol", m[1] == 1 ? "UDP" : "TCP");

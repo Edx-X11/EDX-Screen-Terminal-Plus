@@ -44,6 +44,7 @@ neoForge { version = '$DEP' }
 tasks.register('printCp') { def cp = configurations.compileClasspath; doLast { cp.files.each { println "CP " + it } } }
 B
 fi
+echo "org.gradle.java.installations.fromEnv=JAVA_HOME_8_X64,JAVA_HOME_16_X64,JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64" > "$W/gradle.properties"
 cd "$W"
 echo "=== PLUGIN-VERSIONS"
 "$ROOT/mod/gradlew" -q --no-configuration-cache buildEnvironment 2>&1 | grep -iE "loom|moddev" | head -5

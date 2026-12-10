@@ -31,7 +31,7 @@ public final class ModConfig {
     public static ModConfig load(Path file) {
         ModConfig c = null;
         try {
-            if (Files.isRegularFile(file)) c = GSON.fromJson(Files.readString(file, StandardCharsets.UTF_8), ModConfig.class);
+            if (Files.isRegularFile(file)) c = GSON.fromJson(new String(Files.readAllBytes(file), StandardCharsets.UTF_8), ModConfig.class);
         } catch (IOException | JsonParseException e) {
             c = null; // a broken file starts fresh
         }
@@ -55,7 +55,7 @@ public final class ModConfig {
         try {
             Files.createDirectories(file.getParent());
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.writeString(tmp, GSON.toJson(this), StandardCharsets.UTF_8);
+            Files.write(tmp, GSON.toJson(this).getBytes(StandardCharsets.UTF_8));
             try {
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {
