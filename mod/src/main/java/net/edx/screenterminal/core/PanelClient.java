@@ -5,20 +5,25 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import javax.net.ssl.HttpsURLConnection;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLException;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509ExtendedTrustManager;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ConnectException;
+import java.net.HttpURLConnection;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.http.HttpClient;
-import java.net.http.HttpConnectTimeoutException;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
+import java.net.URL;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -26,11 +31,11 @@ import java.security.SecureRandom;
 import java.security.cert.CertificateEncodingException;
 import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
-import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -42,16 +47,17 @@ import java.util.concurrent.atomic.AtomicReference;
  * A different certificate is refused until the player confirms the new fingerprint.
  *
  * <p>Logging in gives a session cookie. Only that session token is saved, never the password.
- * Blocking calls: run them off the game's render thread.
+ * Blocking calls: run them off the game's render thread. Plain Java 8, so the same code runs on
+ * every Minecraft version the mod supports.
  */
 public final class PanelClient {
-    private static final Duration TIMEOUT = Duration.ofSeconds(10);
+    private static final int TIMEOUT_MS = 10000;
     private static final int MAX_BODY = 4 * 1024 * 1024;
 
     private final URI base;
     private final String pinnedFingerprint;
-    private final AtomicReference<String> seenFingerprint = new AtomicReference<>();
-    private final HttpClient http;
+    private final AtomicReference<String> seenFingerprint = new AtomicReference<String>();
+    private final SSLSocketFactory sslFactory;
     private volatile String token;
     private volatile String csrf;
 
@@ -90,11 +96,13 @@ public final class PanelClient {
      */
     public PanelClient(String address, String pinnedFingerprint, String token) throws IOException {
         this.base = normalise(address);
-        this.pinnedFingerprint = pinnedFingerprint == null || pinnedFingerprint.isBlank() ? null : pinnedFingerprint.trim().toUpperCase(Locale.ROOT);
-        this.token = token == null || token.isBlank() ? null : token;
-        HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(TIMEOUT).followRedirects(HttpClient.Redirect.NEVER);
-        if ("https".equals(base.getScheme())) builder.sslContext(pinnedContext());
-        this.http = builder.build();
+        this.pinnedFingerprint = blank(pinnedFingerprint) ? null : pinnedFingerprint.trim().toUpperCase(Locale.ROOT);
+        this.token = blank(token) ? null : token;
+        this.sslFactory = secure() ? pinnedContext().getSocketFactory() : null;
+    }
+
+    static boolean blank(String s) {
+        return s == null || s.trim().isEmpty();
     }
 
     /** Turns what the player typed into the panel's base address, or explains what's wrong. */
@@ -173,7 +181,7 @@ public final class PanelClient {
         };
         try {
             SSLContext ctx = SSLContext.getInstance("TLS");
-            ctx.init(null, new javax.net.ssl.TrustManager[] { tm }, new SecureRandom());
+            ctx.init(null, new TrustManager[] { tm }, new SecureRandom());
             return ctx;
         } catch (Exception e) {
             throw new IOException("Couldn't set up a secure connection: " + e.getMessage(), e);
@@ -182,55 +190,93 @@ public final class PanelClient {
 
     // ------------------------------------------------------------------ requests
 
-    private JsonObject call(String method, String path, JsonObject body) throws IOException {
-        HttpRequest.Builder req = HttpRequest.newBuilder(base.resolve(path)).timeout(TIMEOUT)
-            .header("Accept", "application/json")
-            .header("User-Agent", "EDX-Screen-Terminal-Fabric");
-        if (token != null) req.header("Cookie", "edxsid=" + token);
-        if (!method.equals("GET")) {
-            if (csrf != null) req.header("X-CSRF-Token", csrf);
-            req.header("Content-Type", "application/json");
-            req.method(method, HttpRequest.BodyPublishers.ofString(body == null ? "{}" : body.toString(), StandardCharsets.UTF_8));
-        } else {
-            req.GET();
-        }
-        HttpResponse<byte[]> res;
+    private static byte[] readAll(InputStream in) throws IOException {
+        if (in == null) return new byte[0];
         try {
-            res = http.send(req.build(), HttpResponse.BodyHandlers.ofByteArray());
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IOException("Cancelled.");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                if (out.size() > MAX_BODY) throw new IOException("The panel's answer was too big.");
+            }
+            return out.toByteArray();
+        } finally {
+            in.close();
+        }
+    }
+
+    private JsonObject call(String method, String path, JsonObject body) throws IOException {
+        URL url = base.resolve(path).toURL();
+        HttpURLConnection c = (HttpURLConnection) url.openConnection();
+        if (c instanceof HttpsURLConnection) {
+            HttpsURLConnection https = (HttpsURLConnection) c;
+            https.setSSLSocketFactory(sslFactory);
+            https.setHostnameVerifier((host, session) -> true); // the certificate pin does the checking
+        }
+        c.setConnectTimeout(TIMEOUT_MS);
+        c.setReadTimeout(TIMEOUT_MS);
+        c.setInstanceFollowRedirects(false);
+        c.setUseCaches(false);
+        c.setRequestMethod(method);
+        c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("User-Agent", "EDX-Screen-Terminal-Mod");
+        if (token != null) c.setRequestProperty("Cookie", "edxsid=" + token);
+        int status;
+        byte[] raw;
+        try {
+            if (!method.equals("GET")) {
+                if (csrf != null) c.setRequestProperty("X-CSRF-Token", csrf);
+                byte[] data = (body == null ? "{}" : body.toString()).getBytes(StandardCharsets.UTF_8);
+                c.setRequestProperty("Content-Type", "application/json");
+                c.setDoOutput(true);
+                c.setFixedLengthStreamingMode(data.length);
+                OutputStream out = c.getOutputStream();
+                try {
+                    out.write(data);
+                } finally {
+                    out.close();
+                }
+            }
+            status = c.getResponseCode();
+            raw = readAll(status >= 400 ? c.getErrorStream() : c.getInputStream());
         } catch (SSLException e) {
             String fp = seenFingerprint.get();
             if (fp != null && !fp.equals(pinnedFingerprint)) throw new UntrustedCertificateException(fp, pinnedFingerprint != null);
             throw new IOException("Secure connection failed. If the panel runs without https, use http:// in the address.");
-        } catch (HttpConnectTimeoutException | ConnectException e) {
+        } catch (ConnectException | UnknownHostException e) {
             throw new IOException("Couldn't reach the panel at " + base.getHost() + ":" + base.getPort() + ". Is it running, and is the port open?");
-        } catch (HttpTimeoutException e) {
+        } catch (SocketTimeoutException e) {
             throw new IOException("The panel didn't answer in time.");
         } catch (IOException e) {
             String fp = seenFingerprint.get();
             if (secure() && fp != null && !fp.equals(pinnedFingerprint)) throw new UntrustedCertificateException(fp, pinnedFingerprint != null);
+            if (e instanceof PanelException) throw e;
             throw new IOException("Connection problem: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage()));
+        } finally {
+            c.disconnect();
         }
-        Optional<String> cookie = res.headers().allValues("set-cookie").stream().filter(c -> c.startsWith("edxsid=")).findFirst();
-        cookie.ifPresent(c -> {
-            String v = c.substring(7, c.indexOf(';') < 0 ? c.length() : c.indexOf(';'));
-            token = v.isEmpty() ? null : v;
-        });
-        byte[] raw = res.body();
-        if (raw.length > MAX_BODY) throw new IOException("The panel's answer was too big.");
+        for (Map.Entry<String, List<String>> h : c.getHeaderFields().entrySet()) {
+            if (h.getKey() == null || !h.getKey().equalsIgnoreCase("set-cookie")) continue;
+            for (String v : h.getValue()) {
+                if (v.startsWith("edxsid=")) {
+                    int semi = v.indexOf(';');
+                    String t = v.substring(7, semi < 0 ? v.length() : semi);
+                    token = t.isEmpty() ? null : t;
+                }
+            }
+        }
         JsonObject json;
         try {
-            JsonElement el = JsonParser.parseString(new String(raw, StandardCharsets.UTF_8));
-            json = el.isJsonObject() ? el.getAsJsonObject() : new JsonObject();
+            JsonElement el = new JsonParser().parse(new String(raw, StandardCharsets.UTF_8));
+            json = el != null && el.isJsonObject() ? el.getAsJsonObject() : new JsonObject();
         } catch (RuntimeException e) {
             json = new JsonObject();
         }
-        if (res.statusCode() >= 400) {
-            if (res.statusCode() == 401) { token = null; csrf = null; }
-            String msg = json.has("error") ? json.get("error").getAsString() : "The panel said no (" + res.statusCode() + ").";
-            throw new PanelException(res.statusCode(), msg);
+        if (status >= 400) {
+            if (status == 401) { token = null; csrf = null; }
+            String msg = json.has("error") ? json.get("error").getAsString() : "The panel said no (" + status + ").";
+            throw new PanelException(status, msg);
         }
         return json;
     }
@@ -267,7 +313,7 @@ public final class PanelClient {
         if (m == null || !m.has("user")) throw new IOException("Unexpected answer from the panel.");
         csrf = str(m, "csrf");
         JsonObject u = m.getAsJsonObject("user");
-        List<String> perms = new ArrayList<>();
+        List<String> perms = new ArrayList<String>();
         if (u.has("permissions") && u.get("permissions").isJsonArray()) {
             for (JsonElement e : u.getAsJsonArray("permissions")) perms.add(e.getAsString());
         }
@@ -313,7 +359,7 @@ public final class PanelClient {
     /** Console lines after line number {@code after} (0 for the recent history). */
     public List<Line> console(long after) throws IOException {
         JsonObject r = call("GET", "/api/console?after=" + after, null);
-        List<Line> out = new ArrayList<>();
+        List<Line> out = new ArrayList<Line>();
         if (r.has("lines") && r.get("lines").isJsonArray()) {
             JsonArray arr = r.getAsJsonArray("lines");
             int start = Math.max(0, arr.size() - 500);
@@ -352,7 +398,7 @@ public final class PanelClient {
     private static double firstNumber(JsonObject o, String key) {
         if (!o.has(key) || !o.get(key).isJsonArray()) return -1;
         JsonArray a = o.getAsJsonArray(key);
-        if (a.isEmpty() || a.get(0).isJsonNull()) return -1;
+        if (a.size() == 0 || a.get(0).isJsonNull()) return -1;
         try {
             return a.get(0).getAsDouble();
         } catch (RuntimeException e) {
@@ -360,13 +406,37 @@ public final class PanelClient {
         }
     }
 
-    public record Me(String name, String role, List<String> permissions) {
-        public boolean can(String perm) {
-            return permissions.contains(perm);
+    public static final class Me {
+        private final String name;
+        private final String role;
+        private final List<String> permissions;
+
+        public Me(String name, String role, List<String> permissions) {
+            this.name = name;
+            this.role = role;
+            this.permissions = Collections.unmodifiableList(new ArrayList<String>(permissions));
         }
+
+        public String name() { return name; }
+        public String role() { return role; }
+        public List<String> permissions() { return permissions; }
+        public boolean can(String perm) { return permissions.contains(perm); }
     }
 
-    public record Line(long n, String kind, String text) {
+    public static final class Line {
+        private final long n;
+        private final String kind;
+        private final String text;
+
+        public Line(long n, String kind, String text) {
+            this.n = n;
+            this.kind = kind;
+            this.text = text;
+        }
+
+        public long n() { return n; }
+        public String kind() { return kind; }
+        public String text() { return text; }
     }
 
     public static final class Status {
@@ -374,7 +444,7 @@ public final class PanelClient {
         public String version = "";
         public long uptime;
         public int maxPlayers;
-        public final List<String> players = new ArrayList<>();
+        public final List<String> players = new ArrayList<String>();
         public double tps = -1;
         public double mspt = -1;
         public long memoryBytes = -1;
