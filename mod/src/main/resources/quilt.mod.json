@@ -25,7 +25,7 @@
       { "id": "quilt_loader", "versions": ">=0.17.0" },
       { "id": "minecraft", "versions": ${quilt_mc} },
       { "id": "java", "versions": ">=${java}" },
-      { "id": "fabric-api", "versions": "*", "reason": "Key binding, tick and screen events (Quilted Fabric API provides it)" }
+      { "id": "${api_id}", "versions": "*", "reason": "Key binding, tick and screen events (Quilted Fabric API provides it)" }
     ]
   },
   "minecraft": { "environment": "client" }

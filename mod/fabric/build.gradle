@@ -75,7 +75,11 @@ tasks.matching { it.name == 'runClient' }.configureEach {
 }
 
 def mcParts = project.fabric_mc_range.toString().split(' ')
+// Fabric API's mod id was "fabric" until version 0.75 (Minecraft 1.19.x), then "fabric-api"
+def apiParts = project.fabric_api.toString().tokenize('.+')
+String apiId = (apiParts[0].toInteger() == 0 && apiParts[1].toInteger() < 75) ? 'fabric' : 'fabric-api'
 def props = [
+    api_id        : apiId,
     version       : project.version.toString(),
     quilt_mc      : mcParts.size() == 1 ? "\"${mcParts[0]}\"" : '{ "all": [' + mcParts.collect { "\"${it}\"" }.join(', ') + '] }',
     mc_range      : project.fabric_mc_range,

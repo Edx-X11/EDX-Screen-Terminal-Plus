@@ -1,6 +1,5 @@
 package net.edx.screenterminal.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import net.edx.screenterminal.core.EdxTerminal;
 import net.edx.screenterminal.ui.Host;
 import net.edx.screenterminal.ui.HostPage;
@@ -111,9 +110,9 @@ public final class Mc {
     /** J opens the Server Terminal. */
     public static KeyMapping newKey(boolean registerCategory) {
         //#if MC >= 1.21.9
-        return new KeyMapping(KEY_NAME, InputConstants.Type.KEYSYM, Keys.J, category(registerCategory));
+        return new KeyMapping(KEY_NAME, Keys.J, category(registerCategory));
         //#else
-        return new KeyMapping(KEY_NAME, InputConstants.Type.KEYSYM, Keys.J, KEY_CATEGORY);
+        return new KeyMapping(KEY_NAME, Keys.J, KEY_CATEGORY);
         //#endif
     }
 
