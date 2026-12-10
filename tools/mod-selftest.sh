@@ -21,8 +21,11 @@ while kill -0 $GAME 2>/dev/null; do
   if [ "$n" -gt "$seen" ]; then
     name=$(echo "$shots" | sed -n "${n}p")
     sleep 1.2
-    import -window root "$OUT/shots/$n-$name.png" 2>/dev/null || xwd -root -silent | convert xwd:- "$OUT/shots/$n-$name.png"
-    echo "screenshot $n-$name"
+    WIN=$(xwininfo -root -tree 2>/dev/null | grep -iE '"Minecraft' | head -1 | awk '{print $1}')
+    if [ -n "$WIN" ]; then import -window "$WIN" "$OUT/shots/$n-$name.png" 2>/dev/null; fi
+    [ -s "$OUT/shots/$n-$name.png" ] || xwd -root -silent | convert xwd:- "$OUT/shots/$n-$name.png"
+    echo "screenshot $n-$name (window ${WIN:-root}, mean $(convert "$OUT/shots/$n-$name.png" -format '%[fx:mean]' info: 2>/dev/null))"
+    [ "$n" = 1 ] && xwininfo -root -tree 2>/dev/null | grep -iE 'minecraft|glfw' | head -5
     seen=$n
   fi
   if [ "$(date +%s)" -gt $deadline ]; then echo "Timed out"; kill $GAME; break; fi

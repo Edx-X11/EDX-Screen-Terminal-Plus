@@ -24,5 +24,6 @@
   },
   "breaks": {
     "edx-screen-terminal": "*"
-  }${mixins}
+  },
+  "mixins": ["edx_screen_terminal.mixins.json"]
 }

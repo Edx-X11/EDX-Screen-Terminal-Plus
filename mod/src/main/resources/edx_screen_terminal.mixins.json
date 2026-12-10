@@ -3,7 +3,6 @@
   "minVersion": "0.8",
   "package": "net.edx.screenterminal.mixin",
   "compatibilityLevel": "JAVA_8",
-  "refmap": "edx_screen_terminal.refmap.json",
-  "client": ["PauseScreenMixin"],
+  "client": [${client}],
   "injectors": { "defaultRequire": 1 }
 }

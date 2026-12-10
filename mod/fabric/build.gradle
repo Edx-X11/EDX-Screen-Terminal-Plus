@@ -25,12 +25,6 @@ java {
     withSourcesJar()
 }
 
-loom {
-    if (mcVer.startsWith('1.14') || mcVer.startsWith('1.15')) {
-        // No Fabric screen API before 1.16: a small mixin adds the pause-menu button
-        mixin { defaultRefmapName = 'edx_screen_terminal.refmap.json' }
-    }
-}
 
 // -Pquilt_loader=<version>: run (and test) the mod on the Quilt loader instead of Fabric's
 String quiltLoader = project.findProperty('quilt_loader')
@@ -51,16 +45,33 @@ dependencies {
     }
     testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.8.9'
 }
 
-// The mod runs on Minecraft's own Java version; tests use the same
+// Running on Quilt in the dev client: Loom only reads Fabric's installer file, so add the
+// libraries Quilt's own installer file (quilt_installer.json in the loader jar) lists.
+if (quiltLoader) {
+    def ql = configurations.detachedConfiguration(dependencies.create("org.quiltmc:quilt-loader:${quiltLoader}@jar"))
+    def zip = new java.util.zip.ZipFile(ql.singleFile)
+    def entry = zip.getEntry('quilt_installer.json')
+    if (entry) {
+        def json = new groovy.json.JsonSlurper().parse(zip.getInputStream(entry))
+        def libs = (json.libraries?.common ?: []) + (json.libraries?.client ?: [])
+        libs.collect { it.url }.unique().findAll { it }.each { u -> repositories.maven { url = u } }
+        dependencies { libs.each { runtimeOnly it.name } }
+        logger.lifecycle("Quilt loader ${quiltLoader}: added ${libs.size()} loader libraries for the dev client")
+    }
+    zip.close()
+}
+
+// Unit tests run on the Java this Minecraft version ships with (8 for 1.14-1.16), so the shared
+// code is proven on it. The dev client runs on at least 17: Loom's dev launcher needs it.
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVer) }
-    systemProperty 'edx.panel', System.getenv('EDX_PANEL_URL') ?: ''
 }
 tasks.matching { it.name == 'runClient' }.configureEach {
-    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(javaVer) }
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(Math.max(javaVer, 17)) }
 }
 
 def mcParts = project.fabric_mc_range.toString().split(' ')
@@ -78,10 +89,9 @@ processResources {
     exclude 'META-INF/neoforge.mods.toml', 'META-INF/mods.toml', 'pack.mcmeta'
     // The quilt.mod.json goes in the Quilt jar (below), or here when running on Quilt
     if (!quiltLoader) exclude 'quilt.mod.json'
-    if (!mixins) exclude 'edx_screen_terminal.mixins.json'
-    filesMatching('fabric.mod.json') {
-        expand props + [mixins: mixins ? ',\n  "mixins": ["edx_screen_terminal.mixins.json"]' : '']
-    }
+    filesMatching('fabric.mod.json') { expand props }
+    // No Fabric screen API before 1.16: there a small mixin adds the pause-menu button
+    filesMatching('edx_screen_terminal.mixins.json') { expand([client: mixins ? '"PauseScreenMixin"' : '']) }
     filesMatching('quilt.mod.json') { expand props }
 }
 
