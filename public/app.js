@@ -526,7 +526,8 @@
           return h('div', { class: 'card' }, h('img', { src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#8b5a2b"/><rect y="0" width="8" height="2" fill="#3b2412"/><rect x="1" y="3" width="2" height="1" fill="#fff"/><rect x="5" y="3" width="2" height="1" fill="#fff"/></svg>'), alt: '' }),
             h('div', null, h('div', { class: 't', text: p.name }), h('div', { class: 'd', text: 'online ' + ago(p.since).replace(' ago', '') })),
             h('div', { class: 'actions' }, can('players') ? h('button', { class: 'btn small primary', onclick: function () { playerMenu(p.name); } }, 'Manage') : null));
-        })) : h('div', { class: 'muted', text: d.running ? 'Nobody online.' : 'The server is stopped.' }));
+        })) : h('div', { class: 'row' }, h('span', { class: 'muted', text: d.running ? 'Nobody online.' : 'The server is stopped.' }),
+          d.running && can('players') ? h('button', { class: 'btn small', title: 'Asks the server with /list', onclick: function () { act('list', ''); } }, 'Check again') : null));
         if (can('players')) {
           var nameIn = h('input', { type: 'text', placeholder: 'Player name (Java, .Bedrock, anything)' });
           clear(addBox).appendChild(box('Add or find a player', h('div', { class: 'row' }, nameIn,
@@ -741,18 +742,44 @@
         kind = d.installed.kind;
         if (type !== 'datapack') type = kind;
         drawTabs();
-        var updBtn = h('button', { class: 'btn small', onclick: function () {
-          updBtn.textContent = 'Checking...';
-          run(api('GET', '/api/plugins/updates')).then(function (u) {
-            updBtn.textContent = 'Check for updates';
-            if (!u.updates.length) return toast('Everything from Modrinth is up to date.' + (u.unknown.length ? ' (' + u.unknown.length + ' not from Modrinth.)' : ''), 'ok');
-            dialog('Updates available', h('table', null, u.updates.map(function (x) {
-              return h('tr', null, h('td', { text: x.file }), h('td', { text: '\u2192 ' + x.latest }), h('td', null, h('button', { class: 'btn small primary', onclick: function () { run(api('POST', '/api/plugins/update', { file: x.file }), 'Updated ' + x.file + '. Restart to load it.').then(loadInstalled); } }, 'Update')));
-            })));
-          }, function () { updBtn.textContent = 'Check for updates'; });
-        } }, 'Check for updates');
+        function checkBtn(target) {
+          var btn = h('button', { class: 'btn small', onclick: function () {
+            btn.textContent = 'Checking...'; btn.disabled = true;
+            run(api('GET', '/api/plugins/updates?target=' + target)).then(function (u) {
+              btn.textContent = 'Check for updates'; btn.disabled = false;
+              showUpdates(u, target);
+            }, function () { btn.textContent = 'Check for updates'; btn.disabled = false; });
+          } }, 'Check for updates');
+          return btn;
+        }
+        function showUpdates(u, target) {
+          var LABEL = { update: ['Update available', 'warn'], maybe: ['Newer version may exist', 'warn'], current: ['Up to date', 'ok'],
+            unknown: ['Can\'t check', 'muted'], local: ['Made here (no online source)', 'muted'] };
+          var SRC = { modrinth: 'Modrinth', spigot: 'SpigotMC', 'spigot-name': 'SpigotMC (by name)', unknown: '-' };
+          var order = { update: 0, maybe: 1, current: 2, unknown: 3, local: 4 };
+          var items = u.items.slice().sort(function (a, b) { return order[a.status] - order[b.status] || a.name.localeCompare(b.name); });
+          var counts = {};
+          items.forEach(function (x) { counts[x.status] = (counts[x.status] || 0) + 1; });
+          var summary = (counts.update || 0) + ' update' + (counts.update === 1 ? '' : 's') + ' ready' + (counts.maybe ? ', ' + counts.maybe + ' to look at' : '') +
+            ', ' + (counts.current || 0) + ' up to date' + ((counts.unknown || 0) + (counts.local || 0) ? ', ' + ((counts.unknown || 0) + (counts.local || 0)) + ' can\'t be checked' : '') + '.';
+          dialog(target === 'datapacks' ? 'Datapack updates' : (kind === 'mod' ? 'Mod updates' : 'Plugin updates'), h('div', null,
+            h('p', { class: 'muted', text: summary }),
+            h('div', { class: 'table-wrap' }, h('table', null, h('tr', null, h('th', { text: 'Name' }), h('th', { text: 'You have' }), h('th', { text: 'Latest' }), h('th', { class: 'hide-sm', text: 'From' }), h('th', { text: 'Status' }), h('th')),
+              items.map(function (x) {
+                var l = LABEL[x.status] || LABEL.unknown;
+                return h('tr', null, h('td', null, h('b', { text: x.name }), h('div', { class: 'muted small', text: x.file }), x.note ? h('div', { class: 'muted small', text: x.note }) : null),
+                  h('td', { text: x.current || '-' }), h('td', { text: x.latest || '-' }), h('td', { class: 'hide-sm', text: SRC[x.source] || x.source }),
+                  h('td', { class: l[1], text: l[0] }),
+                  h('td', null, h('div', { class: 'row' }, x.canUpdate ? h('button', { class: 'btn small primary', onclick: function (e) {
+                      var b = e.target; b.disabled = true; b.textContent = 'Updating...';
+                      run(api('POST', '/api/plugins/update', { file: x.file, type: target === 'datapacks' ? 'datapack' : kind }), 'Updated ' + x.name + (target === 'datapacks' ? '. Run /reload to load it.' : '. Restart to load it.')).then(function () { b.textContent = 'Updated'; loadInstalled(); }, function () { b.disabled = false; b.textContent = 'Update'; });
+                    } }, 'Update') : null,
+                    x.url ? h('a', { class: 'btn small', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, 'Page') : null)));
+              }))),
+            h('p', { class: 'muted small', text: 'Modrinth files are matched exactly by their file hash. Plugins installed from SpigotMC by the panel are tracked by their SpigotMC page. Others are looked up on SpigotMC by name, so check the page before updating those. Old files are kept in the panel\'s backup folder.' })), null, true);
+        }
         clear(installed).appendChild(box('Installed ' + (kind === 'mod' ? 'mods' : 'plugins') + ' (' + d.installed.items.length + ')',
-          h('div', { class: 'row' }, updBtn, h('span', { class: 'muted small', text: 'Folder: ' + d.installed.folder })),
+          h('div', { class: 'row' }, checkBtn('plugins'), h('span', { class: 'muted small', text: 'Folder: ' + d.installed.folder })),
           h('table', null, d.installed.items.map(function (p) {
             return h('tr', null, h('td', null, h('b', { class: p.enabled ? '' : 'muted', text: p.name }), ' ', h('span', { class: 'muted small', text: p.version || '' }),
               h('div', { class: 'muted small', text: (p.description || '').slice(0, 140) }), p.enabled ? null : h('span', { class: 'tag', text: 'off' })),
@@ -761,7 +788,7 @@
                 h('button', { class: 'btn small danger', onclick: function () { confirmBox('Remove ' + p.name + '?', 'The jar is moved to the panel\'s backup folder, so you can restore it.', true).then(function (ok) { if (ok) run(api('POST', '/api/plugins/remove', { file: p.file }), 'Removed.').then(loadInstalled); }); } }, 'Remove')));
           }))));
         clear(packs).appendChild(box('Datapacks (' + d.datapacks.items.length + ')',
-          h('div', { class: 'row' }, h('button', { class: 'btn small primary', onclick: newDatapack }, 'New datapack'), h('span', { class: 'muted small', text: 'Folder: ' + d.datapacks.folder })),
+          h('div', { class: 'row' }, h('button', { class: 'btn small primary', onclick: newDatapack }, 'New datapack'), checkBtn('datapacks'), h('span', { class: 'muted small', text: 'Folder: ' + d.datapacks.folder })),
           h('table', null, d.datapacks.items.map(function (p) {
             return h('tr', null, h('td', null, h('b', { text: p.file }), h('div', { class: 'muted small', text: p.description }), p.note ? h('div', { class: 'note small', text: p.note }) : null),
               h('td', null, h('button', { class: 'btn small', onclick: function () { location.hash = '#/files/' + encodeURIComponent('/' + d.datapacks.folder.split('\\').join('/') + '/' + p.file); } }, 'Open'),
