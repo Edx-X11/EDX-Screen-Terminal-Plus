@@ -33,6 +33,8 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
+      # Maven Central answers "429 Too Many Requests" when ~30 builds download at once
+      max-parallel: 12
       matrix:
         include:
           - { loader: fabric, mc: '1.14.4' }
@@ -93,10 +95,14 @@ jobs:
           cat /tmp/panel.log
           echo "EDX_PANEL_URL=https://127.0.0.1:25611" >> "$GITHUB_ENV"
       - name: Build and unit tests (on Minecraft ${{ matrix.mc }}'s Java)
-        # Maven Central sometimes drops a download; one retry covers it
+        # Maven Central sometimes refuses a download (429); retry with a pause
         run: |
           cd mod
-          ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace || { echo "Retrying once..."; sleep 30; ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace; }
+          for i in 1 2 3; do
+            ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} $EXTRA build --console=plain --stacktrace > /tmp/build.log 2>&1 && { tail -40 /tmp/build.log; exit 0; }
+            if grep -qE "Received status code (429|5[0-9][0-9])|Could not GET|Read timed out|Connection reset" /tmp/build.log && [ $i -lt 3 ]; then echo "Download refused; retrying in $((i*90))s"; sleep $((i*90)); continue; fi
+            cat /tmp/build.log; exit 1
+          done
       - name: Unit test results
         if: always()
         run: |

@@ -1,6 +1,6 @@
-# Fabric Mod
+# The Mod (Fabric, Quilt, NeoForge)
 
-**E_DX SCREEN TERMINAL PLUS for Fabric** is a client mod for **Minecraft 26.3** that brings the panel into the game. Its source is in [`fabric-mod/`](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/tree/main/fabric-mod), under the same MIT licence.
+**E_DX SCREEN TERMINAL PLUS** has a client mod that brings the panel into the game. One source builds it for **every Minecraft version from 1.14.4 to 26.4** on **Fabric** and **Quilt**, and from **1.20.4** on **NeoForge**. Its source is in [`mod/`](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/tree/main/mod), under the same MIT licence.
 
 It does two things:
 1. **Server Terminal (J):** run your panel's server from inside Minecraft.
@@ -11,9 +11,27 @@ Both use the E_DX rose colours, the same as the panel and the EDX Live Weather a
 ![Server Terminal](https://raw.githubusercontent.com/Edx-X11/EDX-Screen-Terminal-Plus/main/docs/screenshots/mod-terminal.png)
 
 ## Install
-1. Install **Fabric Loader 0.20.1 or newer** for Minecraft 26.3, and **Fabric API**.
-2. Put `edx-screen-terminal-fabric-<version>.jar` in `.minecraft/mods`. Get it from the release, or from the **Fabric mod** workflow's artifacts on GitHub.
-3. Minecraft 26.x needs **Java 25** (the official launcher includes it).
+1. **Pick the jar** for your loader and Minecraft version from the release (`...-mod-all-versions.zip` has them all):
+   - `edx-screen-terminal-fabric-<ver>-mc<minecraft>.jar` for **Fabric**. Also install **Fabric API**.
+   - `edx-screen-terminal-quilt-<ver>-mc<minecraft>.jar` for **Quilt** (with Quilted Fabric API, or Fabric API). Quilt can also load the Fabric jar.
+   - `edx-screen-terminal-neoforge-<ver>-mc<minecraft>.jar` for **NeoForge**. Nothing else needed.
+2. Put it in `.minecraft/mods`.
+
+| Built for | Covers | Loaders | Java |
+|---|---|---|---|
+| 1.14.4, 1.15.2 | that version | Fabric, Quilt | 8 |
+| 1.16.5 | 1.16.4 to 1.16.5 | Fabric, Quilt | 8 |
+| 1.17.1, 1.18.2, 1.19.4 | that version | Fabric, Quilt | 16 / 17 |
+| 1.20.1 | 1.20 to 1.20.1 | Fabric, Quilt | 17 |
+| 1.20.4 | 1.20.3 to 1.20.4 | Fabric, Quilt, NeoForge | 17 |
+| 1.20.6 | 1.20.5 to 1.20.6 | Fabric, Quilt, NeoForge | 21 |
+| 1.21.1 | 1.21 to 1.21.1 | Fabric, Quilt, NeoForge | 21 |
+| 1.21.4 | 1.21.4 | Fabric, Quilt, NeoForge | 21 |
+| 1.21.8 | 1.21.6 to 1.21.8 | Fabric, Quilt, NeoForge | 21 |
+| 1.21.11 | 1.21.11 | Fabric, Quilt, NeoForge | 21 |
+| 26.1.2, 26.2, 26.3, 26.4 | that release (26.1 to 26.1.2 for the first) | Fabric, Quilt, NeoForge | 25 |
+
+The launcher installs the right Java for you. On 1.14 and 1.15 the **Host for friends** button is added by a small mixin, because Fabric had no screen API yet; everything else is the same on every version.
 
 ## Server Terminal (press J)
 
@@ -75,15 +93,20 @@ The screen then shows:
 - **Text from the panel** (console lines, player names) is cleaned before it's drawn. Colour codes, control characters and right-to-left tricks are removed.
 
 ## Building it
+Each Minecraft version and loader is one Gradle command, run from `mod/`:
 ```sh
-cd fabric-mod
-./gradlew build            # jar in build/libs, runs the unit tests
-./gradlew runClient        # a dev client with the mod
-./gradlew runClientGameTest   # the in-game test (needs a display, or xvfb-run on Linux)
+./gradlew -p fabric   -Pmc=1.20.1 build      # Fabric + Quilt jars in fabric/build/libs
+./gradlew -p neoforge -Pmc=1.21.1 build      # NeoForge jar in neoforge/build/libs
+./gradlew -p fabric   -Pmc=1.20.1 runClient  # a dev client with the mod
 ```
-It needs **Java 25**. The project uses Gradle 9.8, Fabric Loom 1.19, Loader 0.20.1 and Fabric API 0.166.2+26.3. Minecraft 26.x is unobfuscated (Mojang names), so there are no mappings.
+`mod/versions/<minecraft>.properties` lists every version's Java and dependency versions. The build needs JDKs 17 and the version's own Java (8, 16, 17, 21 or 25).
 
-**How it's tested on GitHub:**
-- **unit tests:** address checks, certificate fingerprints, safe text, router messages and settings
-- **an integration test** against a real panel: log in, resume the session, start the server, the console, players and TPS, stop, log out
-- **an in-game test:** a real Minecraft client opens the Server Terminal, logs in to a test panel, sends a command, opens a world, checks the pause-menu button, hosts the world on a chosen port, and saves screenshots of every step
+**How one source fits every version:**
+- **The screens are plain Java 8** (`ui/`): the Server Terminal and Host for friends don't call Minecraft at all. They draw through a tiny interface (rectangles and text), so they behave the same everywhere and are unit-tested without the game.
+- **One small bridge per version** (`client/`): Minecraft's drawing, keyboard and mouse APIs changed many times between 1.14 and 26.4. `//#if MC >= 1.20` lines (a small preprocessor in `build-logic/`) pick the right code for each version, checked against the real API of every version with `javap`.
+- **One entry point per loader** (`fabric/`, `neoforge/`).
+
+**How it's tested on GitHub, for every version and loader (29 builds):**
+- **unit tests** on that version's own Java (8 to 25): address checks, certificate fingerprints, safe text, router messages, settings, the text boxes, and every screen drawn at five window sizes
+- **an integration test** against a real panel: log in, resume the session, start the server, console, players and TPS, stop, log out
+- **an in-game test in a real Minecraft client of that version:** the mod opens the Server Terminal, checks the certificate prompt, logs in to a test panel, starts the test server, sends a command and reads the reply, stops it, opens Host for friends, and takes screenshots of each step

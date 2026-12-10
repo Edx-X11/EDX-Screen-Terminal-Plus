@@ -1,15 +1,15 @@
 # E_DX SCREEN TERMINAL PLUS
 
-**A free, open-source Minecraft server manager: a web panel you run from your server folder, plus a Fabric mod that brings the panel into the game.**
+**A free, open-source Minecraft server manager: a web panel you run from your server folder, plus a mod (Fabric, Quilt, NeoForge; Minecraft 1.14.4 to 26.4) that brings the panel into the game.**
 
 It's inspired by Multicraft (the main inspiration) and Crafty Controller, and by the look of MS-DOS and early Linux consoles. The default theme matches the EDX Live Weather apps.
 
 [![Tests](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/actions/workflows/ci.yml/badge.svg)](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/actions/workflows/ci.yml)
-[![Fabric mod](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/actions/workflows/fabric-mod.yml/badge.svg)](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/actions/workflows/fabric-mod.yml)
+[![Mod (all versions)](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/actions/workflows/mod.yml/badge.svg)](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/actions/workflows/mod.yml)
 ![Free and open source: MIT](https://img.shields.io/badge/free%20%26%20open%20source-MIT-e7a3ad)
 ![Windows 7-11 | Linux | OpenBSD](https://img.shields.io/badge/runs%20on-Windows%207--11%20%7C%20Linux%20%7C%20OpenBSD-c46b78)
 ![No dependencies](https://img.shields.io/badge/npm%20dependencies-none-8fd6a5)
-![Minecraft 26.3 Fabric](https://img.shields.io/badge/Fabric%20mod-Minecraft%2026.3-f0a359)
+![Mod: Minecraft 1.14.4 to 26.4](https://img.shields.io/badge/mod-Minecraft%201.14.4%E2%80%9326.4%20%C2%B7%20Fabric%20%C2%B7%20Quilt%20%C2%B7%20NeoForge-f0a359)
 
 ![The dashboard](docs/screenshots/dashboard.png)
 
@@ -23,7 +23,7 @@ It's inspired by Multicraft (the main inspiration) and Crafty Controller, and by
 
 **[Try the click-through demo](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/demo/)**: the real panel with a pretend server, right in your browser. Project page: [edx-x11.github.io/EDX-Screen-Terminal-Plus](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/).
 
-**The full guide is the [wiki](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki).** It covers every page and setting, internet access, security, FTP, the API, the Fabric mod and troubleshooting.
+**The full guide is the [wiki](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki).** It covers every page and setting, internet access, security, FTP, the API, the mod and troubleshooting.
 
 ---
 
@@ -34,7 +34,7 @@ It's inspired by Multicraft (the main inspiration) and Crafty Controller, and by
 - [Start it (first launch)](#start-it-first-launch)
 - [Backups](#backups)
 - [Play with friends over the internet](#play-with-friends-over-the-internet)
-- [The Fabric mod](#the-fabric-mod)
+- [The mod](#the-mod)
 - [Security](#security)
 - [Command line](#command-line)
 - [Files it creates](#files-it-creates)
@@ -46,7 +46,7 @@ It's inspired by Multicraft (the main inspiration) and Crafty Controller, and by
 There are two parts, and they work together:
 
 1. **The panel** (Windows 7-11, Linux, OpenBSD). Start it in your server folder and it opens a web page where you run everything. Use it from the same PC, from a phone on your Wi-Fi, or from anywhere over the internet.
-2. **The Fabric mod** (Minecraft 26.3, client). Press **J** in game to log in to your panel and run the server from there. In singleplayer it adds **Host for friends**, which opens your world to friends and sets up your router for you.
+2. **The mod** (client; Fabric and Quilt for Minecraft 1.14.4 to 26.4, NeoForge for 1.20.4 to 26.4). Press **J** in game to log in to your panel and run the server from there. In singleplayer it adds **Host for friends**, which opens your world to friends and sets up your router for you.
 
 ### The panel
 
@@ -94,7 +94,7 @@ From the **[latest release](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/
 | `…-windows7.zip` | Windows 7 / 8 / 8.1. Node.js 13.14 is included. |
 | `…-linux-x64.tar.gz` | Linux x64. Node.js is included. |
 | `…-any-os.tar.gz` | OpenBSD, FreeBSD, macOS and ARM boards. Install Node.js 12 or newer first (`doas pkg_add node` on OpenBSD). |
-| `edx-screen-terminal-fabric-<version>.jar` | The Fabric mod, for Minecraft 26.3. |
+| `...-mod-all-versions.zip` (and each jar on its own) | The mod: `edx-screen-terminal-<fabric\|quilt\|neoforge>-<version>-mc<minecraft>.jar`. Pick the one for your loader and Minecraft version. |
 
 Or run it from source with Node.js 12+. There's no `npm install` step, because it has no dependencies:
 
@@ -138,7 +138,7 @@ Backups are ordinary `.zip` files in `backups/`. Download them from the Backups 
 | **By hand** | Forward TCP 25565 (the game) and 25580 (the panel) to the server PC in your router. |
 | **From inside Minecraft** | In singleplayer, the mod's **Host for friends** opens your world and sets up UPnP. See below. |
 
-## The Fabric mod
+## The mod
 
 | | |
 |---|---|
@@ -161,9 +161,10 @@ Backups are ordinary `.zip` files in `backups/`. Download them from the Backups 
 - **Safe by design:**
   - The panel's self-made certificate is checked against the fingerprint the panel prints when it starts. You confirm it once, and if it ever changes, the mod warns you.
   - Only the session token is saved, in `config/edx-screen-terminal.json`. Your password is never saved.
-- **Install:** Fabric Loader 0.20.1+, Fabric API and Java 25. Put the jar in `.minecraft/mods`.
+- **Every version:** one source builds it for Minecraft **1.14.4 to 26.4** on **Fabric** and **Quilt**, and **1.20.4 to 26.4** on **NeoForge**. GitHub tests each of the 29 builds in a real Minecraft client of that version.
+- **Install:** put the jar for your loader and Minecraft version in `.minecraft/mods` (Fabric also needs Fabric API).
 
-More: [wiki → Fabric Mod](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki/Fabric-Mod).
+More: [wiki → The Mod](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki/Fabric-Mod).
 
 ## Security
 
@@ -204,12 +205,12 @@ edx-terminal --connect https://host:25580/                  # open a remote pane
   - written for Node 12+, so it still runs on Windows 7; a test enforces this
   - each part has its own file in `lib/` (`procman` for the server process, `backups`, `ftp`, `files`, `plugins`, `software`, `network`, `tls`, `zip` and so on)
   - the web page is `public/app.js`
-- **The mod:** in `fabric-mod/`. It uses Gradle 9.8 with Fabric Loom and targets Minecraft 26.3 (unobfuscated, Mojang names) and Java 25. Build it with `cd fabric-mod && ./gradlew build`.
+- **The mod:** in `mod/`. The screens are plain Java 8 with no Minecraft code; one small bridge per Minecraft version (picked by `//#if MC >= ...` lines) and one entry point per loader. Build one version with `cd mod && ./gradlew -p fabric -Pmc=1.20.1 build` (or `-p neoforge`).
 - **The website:** `site/` and `tools/build-site.js` build the GitHub Pages project page, plus a demo. The demo is the real `public/` panel, with a pretend server (`site/demo-api.js`) that runs in the browser. `tools/check-site.js` clicks through it in a real browser before every publish.
 - **Tests:**
   - `node test/run.js` runs unit and end-to-end tests: a real panel, a pretend Paper server, HTTPS requests and FTPS with curl
   - GitHub runs them on Windows, Linux and macOS with Node 12, 13.14, 18 and 22, and on OpenBSD
-  - the mod has unit tests, plus an integration test against a real panel
+  - the mod has unit tests on each Minecraft version's own Java, an integration test against a real panel, and an in-game test in a real client of every version and loader
   - an **in-game test** starts a real Minecraft client on a virtual screen, opens every screen of the mod, logs in to a test panel, hosts a world, and saves screenshots
 
 ## Credits and licence
