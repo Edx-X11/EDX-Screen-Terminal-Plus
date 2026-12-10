@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
     paths: ['site/**', 'public/**', 'docs/**', 'lib/commands.js', 'package.json', 'tools/build-site.js', '.github/workflows/pages.yml']
+  pull_request:
+    paths: ['site/**', 'public/**', 'docs/**', 'lib/commands.js', 'package.json', 'tools/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,11 +34,14 @@ jobs:
           npx playwright install --with-deps chromium > /dev/null
           node tools/check-site.js _site
       - uses: actions/configure-pages@v5
+        if: github.event_name != 'pull_request'
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: _site
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     environment:
