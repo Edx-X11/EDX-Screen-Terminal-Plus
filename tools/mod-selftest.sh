@@ -15,7 +15,7 @@ TASK=runClient
 env -u CI ./gradlew -p "$LOADER" -Pmc="$MC" "$@" --console=plain $TASK > "$OUT/game.log" 2>&1 &
 GAME=$!
 seen=0
-deadline=$(( $(date +%s) + 1500 ))
+deadline=$(( $(date +%s) + 900 ))
 while kill -0 $GAME 2>/dev/null; do
   shots=$(grep -o "EDX-SELFTEST SHOT [a-z0-9-]*" "$OUT/game.log" | awk '{print $3}')
   n=$(echo "$shots" | grep -c . || true)
@@ -29,7 +29,7 @@ while kill -0 $GAME 2>/dev/null; do
     [ "$n" = 1 ] && xwininfo -root -tree 2>/dev/null | grep -iE 'minecraft|glfw' | head -5
     seen=$n
   fi
-  if [ "$(date +%s)" -gt $deadline ]; then echo "Timed out"; kill $GAME; break; fi
+  if [ "$(date +%s)" -gt $deadline ]; then echo "Timed out after 15 minutes"; pkill -f "net.fabricmc|org.quiltmc|cpw.mods|neoforged|devlaunchinjector" ; kill $GAME; break; fi
   sleep 0.4
 done
 wait $GAME; CODE=$?
@@ -40,5 +40,5 @@ if grep -q "^PASS" "$EDX_SELFTEST" 2>/dev/null; then
   exit 0
 fi
 echo "SELF-TEST FAILED ($LOADER $MC, gradle exit $CODE). Last lines of the game log:"
-tail -120 "$OUT/game.log"
+tail -200 "$OUT/game.log"
 exit 1
