@@ -14,12 +14,14 @@ WebTerminal Concept is a web-based terminal project built using Node.js, Express
 
 ## Getting Started
 
-To get started with WebTerminalX, follow these steps:
+To get started with WebTerminal Concept, follow these steps:
 
-1. Clone the repository: `git clone <repository-url>`
+1. Clone the repository: `git clone https://github.com/Edx-X11/WebTerminal-Concept.git`
 2. Install dependencies: `npm install`
 3. Start the server: `npm start`
-4. Open your web browser and navigate to `http://localhost:3000`
+4. Open your web browser and navigate to `http://localhost:8000` (set `PORT` to use another port)
+
+Run `npm test` to check that everything parses and the server starts.
 
 ## Usage
 
