@@ -60,8 +60,11 @@ jobs:
           MESA_GL_VERSION_OVERRIDE: '4.6'
           MESA_GLSL_VERSION_OVERRIDE: '460'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers libvulkan1 vulkan-tools > /dev/null
+          # apt mirrors are sometimes briefly out of step: try a few times
+          for i in 1 2 3 4; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libegl-mesa0 mesa-vulkan-drivers libvulkan1 vulkan-tools > /dev/null && break
+            echo "apt failed, retrying in 20s"; sleep 20
+          done
           xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" glxinfo -B | head -20 || true
           xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest --stacktrace
       - name: Print in-game screenshots (base64, for reviewing from the log)
