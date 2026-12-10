@@ -79,6 +79,18 @@ test('start, console, odd player names, size, TPS, stop', async function () {
   r = await c.get('/api/status');
   assert.deepStrictEqual(r.json.server.players.map(function (p) { return p.name; }).sort(), ['.Bedrock_Steve', 'null']);
   assert.ok(/Paper/.test(r.json.server.version));
+  // Paper 26.x with a plugin that rewords joins ("System chat: Overworld | X joined the game"),
+  // plus chat that only looks like a join
+  await c.post('/api/console', { command: 'join26 TestPlayer' });
+  await c.post('/api/console', { command: 'chatjoin Prankster Herobrine' });
+  await until(function () { return app.proc.players.has('TestPlayer'); });
+  await sleep(300);
+  assert.ok(!app.proc.players.has('Herobrine'), 'chat must not count as a join');
+  assert.ok(!app.proc.players.has('Overworld'));
+  await c.post('/api/console', { command: 'quit26 TestPlayer' });
+  await until(function () { return !app.proc.players.has('TestPlayer'); });
+  r = await c.get('/api/players');
+  assert.deepStrictEqual(r.json.online.map(function (p) { return p.name; }).sort(), ['.Bedrock_Steve', 'null']);
   r = await c.post('/api/power', { action: 'stop' });
   await until(function () { return app.proc.state === 'stopped'; });
 });

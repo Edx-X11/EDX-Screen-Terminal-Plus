@@ -526,7 +526,8 @@
           return h('div', { class: 'card' }, h('img', { src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="#8b5a2b"/><rect y="0" width="8" height="2" fill="#3b2412"/><rect x="1" y="3" width="2" height="1" fill="#fff"/><rect x="5" y="3" width="2" height="1" fill="#fff"/></svg>'), alt: '' }),
             h('div', null, h('div', { class: 't', text: p.name }), h('div', { class: 'd', text: 'online ' + ago(p.since).replace(' ago', '') })),
             h('div', { class: 'actions' }, can('players') ? h('button', { class: 'btn small primary', onclick: function () { playerMenu(p.name); } }, 'Manage') : null));
-        })) : h('div', { class: 'muted', text: d.running ? 'Nobody online.' : 'The server is stopped.' }));
+        })) : h('div', { class: 'row' }, h('span', { class: 'muted', text: d.running ? 'Nobody online.' : 'The server is stopped.' }),
+          d.running && can('players') ? h('button', { class: 'btn small', title: 'Asks the server with /list', onclick: function () { act('list', ''); } }, 'Check again') : null));
         if (can('players')) {
           var nameIn = h('input', { type: 'text', placeholder: 'Player name (Java, .Bedrock, anything)' });
           clear(addBox).appendChild(box('Add or find a player', h('div', { class: 'row' }, nameIn,

@@ -408,6 +408,7 @@
       case 'whitelist-remove': cmd = 'whitelist remove ' + name; break;
       case 'whitelist-on': cmd = 'whitelist on'; break;
       case 'whitelist-off': cmd = 'whitelist off'; break;
+      case 'list': cmd = 'list'; break;
       case 'op': cmd = 'op ' + name; break;
       case 'deop': cmd = 'deop ' + name; break;
       case 'kick': cmd = 'kick ' + name + (reason ? ' ' + reason : ''); break;

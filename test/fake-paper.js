@@ -15,6 +15,19 @@ rl.on('line', (line) => {
   else if (cmd === 'crash') { console.error('Exception in server tick loop'); process.exit(3); }
   else if (cmd === 'join') { players.push(rest[0]); log(rest[0] + ' joined the game'); }
   else if (cmd === 'leave') { players = players.filter(p => p !== rest[0]); log(rest[0] + ' left the game'); }
+  // Paper 26.x with a plugin that rewords join messages (seen on a real server)
+  else if (cmd === 'join26') {
+    players.push(rest[0]);
+    console.log('[' + t() + '] [User Authenticator #0/INFO]: UUID of player ' + rest[0] + ' is 00000000-0000-4000-8000-000000000099');
+    console.log('[' + t() + '] [Server thread/INFO]: System chat: Overworld | ' + rest[0] + ' joined the game');
+    console.log('[' + t() + '] [Server thread/INFO]: ' + rest[0] + '[/192.0.2.10:51419] logged in with entity id 25 at ([minecraft:overworld]98.0, 144.0, -91.7)');
+  }
+  else if (cmd === 'quit26') {
+    players = players.filter(p => p !== rest[0]);
+    console.log('[' + t() + '] [Server thread/INFO]: ' + rest[0] + ' lost connection: Disconnected');
+    console.log('[' + t() + '] [Server thread/INFO]: System chat: Overworld | ' + rest[0] + ' left the game');
+  }
+  else if (cmd === 'chatjoin') console.log('[' + t() + '] [Async Chat Thread - #0/INFO]: <' + rest[0] + '> ' + rest.slice(1).join(' ') + ' joined the game');
   else if (cmd === 'list') log('There are ' + players.length + ' of a max of 20 players online: ' + players.join(', '));
   else if (cmd === 'tps') log('TPS from last 1m, 5m, 15m: 20.0, 20.0, 19.98');
   else if (cmd === 'mspt') { log('Server tick times (avg/min/max) from last 5s, 10s, 1m:'); log('◴ 4.1/2.0/9.5, 4.0/2.0/9.9, 4.2/1.9/12.0'); }
