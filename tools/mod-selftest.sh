@@ -32,7 +32,7 @@ while kill -0 $GAME 2>/dev/null; do
     [ "$n" = 1 ] && xwininfo -root -tree 2>/dev/null | grep -iE 'minecraft|glfw' | head -5
     seen=$n
   fi
-  if grep -qE "Failed to create backend OpenGL|Failed to create a window:" "$OUT/game.log"; then
+  if grep -qE "^Failed to create a window:" "$OUT/game.log"; then
     echo "The virtual screen couldn't give the game a window (a CI graphics problem, not the mod)."
     grep -iE "backend|vulkan|opengl|glx|renderer|window" "$OUT/game.log" | grep -v "^\s*at " | head -25
     pkill -f "net.fabricmc|org.quiltmc|cpw.mods|neoforged|devlaunchinjector"; kill $GAME; wait $GAME; exit 3
