@@ -34,12 +34,15 @@ while kill -0 $GAME 2>/dev/null; do
   fi
   if grep -qE "Failed to create backend OpenGL|Failed to create a window:" "$OUT/game.log"; then
     echo "The virtual screen couldn't give the game a window (a CI graphics problem, not the mod)."
+    grep -iE "backend|vulkan|opengl|glx|renderer|window" "$OUT/game.log" | grep -v "^\s*at " | head -25
     pkill -f "net.fabricmc|org.quiltmc|cpw.mods|neoforged|devlaunchinjector"; kill $GAME; wait $GAME; exit 3
   fi
   if [ "$(date +%s)" -gt $deadline ]; then echo "Timed out after 15 minutes"; pkill -f "net.fabricmc|org.quiltmc|cpw.mods|neoforged|devlaunchinjector" ; kill $GAME; break; fi
   sleep 0.4
 done
 wait $GAME; CODE=$?
+echo "----- graphics"
+grep -iE "backend|vulkan device|opengl|renderer" "$OUT/game.log" | grep -v "^\s*at " | head -8
 echo "----- self-test log"
 grep "EDX-SELFTEST" "$OUT/game.log" | sed 's/.*EDX-SELFTEST /  /'
 if grep -q "^PASS" "$EDX_SELFTEST" 2>/dev/null; then
