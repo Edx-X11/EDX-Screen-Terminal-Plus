@@ -74,6 +74,17 @@ if (quiltLoader) {
         logger.lifecycle("Quilt loader ${quiltLoader}: added ${libs.size()} loader libraries for the dev client")
     } else logger.warn("Quilt loader ${quiltLoader} has no quilt_installer.json")
     zip.close()
+    // Loom tells the loader where the dev mods are with fabric.* settings; Quilt reads loader.*
+    tasks.matching { it.name == 'runClient' }.configureEach { t ->
+        t.doFirst {
+            def cfg = file('.gradle/loom-cache/launch.cfg')
+            if (cfg.isFile()) cfg.readLines().findAll { it.startsWith('\tfabric.') }.each { l ->
+                def kv = l.trim().substring('fabric.'.length())
+                t.jvmArgs("-Dloader.${kv}")
+            }
+            t.jvmArgs('-Dloader.development=true')
+        }
+    }
 }
 
 // Unit tests run on the Java this Minecraft version ships with (8 for 1.14-1.16), so the shared
