@@ -134,6 +134,8 @@ jobs:
           MESA_GL_VERSION_OVERRIDE: '4.6'
           MESA_GLSL_VERSION_OVERRIDE: '460'
           __GLX_VENDOR_LIBRARY_NAME: mesa
+          # 26.x opens its window with SDL; Xvfb has no GLX visual SDL accepts, so use EGL instead
+          SDL_VIDEO_X11_FORCE_EGL: '1'
           EDX_LOOM_XVFB: ${{ (matrix.mc == '26.3' || matrix.mc == '26.4') && '1' || '' }}
         run: |
           xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" sh -c 'glxinfo -B 2>&1 | head -12; echo "fbconfigs with alpha: $(glxinfo -v 2>/dev/null | grep -cE 'alpha *8|aSize *8')"; ls /usr/share/vulkan/icd.d/; vulkaninfo --summary 2>&1 | grep -iE "deviceName|driverName|apiVersion|ERROR" | head -6' || true
