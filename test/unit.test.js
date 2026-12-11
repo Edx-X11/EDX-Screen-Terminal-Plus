@@ -116,6 +116,16 @@ test('login lockout after repeated failures', async function () {
   a.close();
 });
 
+test('certificate numbers use the shortest DER encoding (OpenSSL 3 refuses padding)', function () {
+  const tlsLib = require('../lib/tls');
+  const hex = function (b) { return tlsLib.derInt(Buffer.from(b)).toString('hex'); };
+  assert.strictEqual(hex([0x00, 0x12, 0x34]), '02021234', 'a needless leading zero is dropped');
+  assert.strictEqual(hex([0x00, 0x00, 0x7f]), '02017f');
+  assert.strictEqual(hex([0x00, 0x80]), '02020080', 'a zero that keeps the number positive stays');
+  assert.strictEqual(hex([0x80]), '02020080', 'a high top bit gets a zero in front');
+  assert.strictEqual(hex([0x00]), '020100', 'zero itself is one byte');
+});
+
 test('self-made certificate is valid for TLS', function (done) {
   const t = tlsLib.makeSelfSigned(['localhost', '127.0.0.1', '::1']);
   const tls = require('tls');
