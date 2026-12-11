@@ -147,6 +147,10 @@ Backups are ordinary `.zip` files in `backups/`. Download them from the Backups 
 
 *(Screenshots from the automatic in-game test.)*
 
+![The same screens on Minecraft 1.14.4 (Fabric), 26.4 (Fabric), 1.20.4 (NeoForge) and 1.21.1 (Quilt)](docs/screenshots/mod-versions.jpg)
+
+*The same mod in real game clients: 1.14.4 Fabric, 26.4 Fabric, 1.20.4 NeoForge and 1.21.1 Quilt (from the automatic test of every version).*
+
 - **Server Terminal (press J):** log in to your panel, using the same accounts and roles as the web panel. You get:
   - Start / Stop / Restart
   - the live console with a command box (Enter sends, ↑/↓ brings back earlier commands, mouse wheel and Page Up/Down scroll)

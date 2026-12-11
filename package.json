@@ -1,6 +1,6 @@
 {
   "name": "edx-screen-terminal-plus",
-  "version": "2.1.1",
+  "version": "2.2.0",
   "description": "E_DX SCREEN TERMINAL PLUS: a free, open-source Multicraft-style web panel for Minecraft servers (Paper and Fabric). Runs on Windows 7-11, Linux and OpenBSD with no dependencies.",
   "main": "lib/app.js",
   "bin": { "edx-terminal": "bin/edx-terminal.js" },
