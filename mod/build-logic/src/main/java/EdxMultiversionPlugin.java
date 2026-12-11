@@ -42,7 +42,9 @@ public class EdxMultiversionPlugin implements Plugin<Project> {
             throw new GradleException("Can't read " + versionFile, e);
         }
         ExtraPropertiesExtension ext = project.getExtensions().getExtraProperties();
-        for (String k : p.stringPropertyNames()) ext.set(k, p.getProperty(k).trim());
+        // -Pneoforge=... (or any other key) on the command line wins over the file
+        Map<String, String> given = project.getGradle().getStartParameter().getProjectProperties();
+        for (String k : p.stringPropertyNames()) if (!given.containsKey(k)) ext.set(k, p.getProperty(k).trim());
         ext.set("mc", mc);
         final int javaVer = Integer.parseInt(p.getProperty("java", "21").trim());
         final String loader = ext.has("edxLoader") ? String.valueOf(ext.get("edxLoader")) : "fabric";

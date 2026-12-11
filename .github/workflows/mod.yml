@@ -79,6 +79,15 @@ jobs:
           Q=$(curl -fsSL https://meta.quiltmc.org/v3/versions/loader | node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{const l=JSON.parse(d).find(v=>!/beta|alpha|rc/.test(v.version));console.log(l.version)})")
           echo "Quilt loader $Q"
           echo "EXTRA=-Pquilt_loader=$Q" >> "$GITHUB_ENV"
+      - name: Use the newest NeoForge build for beta lines
+        if: matrix.loader == 'neoforge'
+        run: |
+          CUR=$(grep '^neoforge=' mod/versions/${{ matrix.mc }}.properties | cut -d= -f2)
+          case "$CUR" in *beta*)
+            PRE=$(echo "$CUR" | cut -d. -f1-3)
+            NEW=$(curl -fsSL https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml | grep -oE "<version>${PRE//./\\.}\.[^<]*" | sed 's/<version>//' | tail -1)
+            if [ -n "$NEW" ] && [ "$NEW" != "$CUR" ]; then echo "NeoForge $CUR -> $NEW"; echo "EXTRA=$EXTRA -Pneoforge=$NEW" >> "$GITHUB_ENV"; else echo "NeoForge $CUR is the newest"; fi;;
+          esac
       - name: Start a test panel
         run: |
           node test/panel-for-mod.js 25611 > /tmp/panel.log 2>&1 &
