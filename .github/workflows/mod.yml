@@ -125,15 +125,12 @@ jobs:
           MESA_GL_VERSION_OVERRIDE: '4.6'
           MESA_GLSL_VERSION_OVERRIDE: '460'
           __GLX_VENDOR_LIBRARY_NAME: mesa
-          # point the Vulkan loader straight at Mesa's software driver (lavapipe)
-          VK_DRIVER_FILES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
-          VK_ICD_FILENAMES: /usr/share/vulkan/icd.d/lvp_icd.x86_64.json
           EDX_LOOM_XVFB: ${{ (matrix.mc == '26.3' || matrix.mc == '26.4') && '1' || '' }}
         run: |
-          xvfb-run -a -s "-screen 0 1280x720x24 -pixdepths 1 4 8 16 24 32 +extension GLX +extension Composite +render -noreset" sh -c 'glxinfo -B 2>&1 | head -12; echo "fbconfigs with alpha: $(glxinfo -v 2>/dev/null | grep -cE 'alpha *8|aSize *8')"; ls /usr/share/vulkan/icd.d/; vulkaninfo --summary 2>&1 | grep -iE "deviceName|driverName|apiVersion|ERROR" | head -6' || true
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" sh -c 'glxinfo -B 2>&1 | head -12; echo "fbconfigs with alpha: $(glxinfo -v 2>/dev/null | grep -cE 'alpha *8|aSize *8')"; ls /usr/share/vulkan/icd.d/; vulkaninfo --summary 2>&1 | grep -iE "deviceName|driverName|apiVersion|ERROR" | head -6' || true
           for attempt in 1 2 3; do
             code=0
-            xvfb-run -a -s "-screen 0 1280x720x24 -pixdepths 1 4 8 16 24 32 +extension GLX +extension Composite +render -noreset" bash tools/mod-selftest.sh ${{ matrix.loader }} ${{ matrix.mc }} $EXTRA || code=$?
+            xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" bash tools/mod-selftest.sh ${{ matrix.loader }} ${{ matrix.mc }} $EXTRA || code=$?
             [ $code = 3 ] || exit $code
             echo "No window on attempt $attempt (a CI graphics hiccup); trying again on a fresh virtual screen"; sleep 5
           done
