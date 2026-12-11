@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       # Maven Central answers "429 Too Many Requests" when ~30 builds download at once
-      max-parallel: 12
+      max-parallel: 8
       matrix:
         include:
           - { loader: fabric, mc: '1.14.4' }
@@ -82,6 +82,9 @@ jobs:
         with:
           node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
+        with:
+          # keep downloads between runs on this branch too (fewer trips to Maven Central)
+          cache-read-only: false
       - name: Pick the Quilt loader
         if: matrix.quilt
         run: |

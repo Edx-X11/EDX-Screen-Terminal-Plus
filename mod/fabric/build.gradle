@@ -18,6 +18,7 @@ apply plugin: obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom
 def centralMirror = repositories.maven { name = 'MavenCentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
 repositories.remove(centralMirror)
 repositories.addFirst(centralMirror)
+afterEvaluate { logger.lifecycle('Repositories, in order: ' + repositories.collect { it.name }.join(', ')) }
 
 String mcVer = project.mc
 // Files: edx-screen-terminal-<loader>-2.1.0-mc1.20.1.jar; inside the mod: version 2.1.0+mc1.20.1
