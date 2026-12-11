@@ -32,6 +32,10 @@ while kill -0 $GAME 2>/dev/null; do
     [ "$n" = 1 ] && xwininfo -root -tree 2>/dev/null | grep -iE 'minecraft|glfw' | head -5
     seen=$n
   fi
+  if grep -qE "Couldn't find matching GLX visual|Failed to create a window" "$OUT/game.log"; then
+    echo "The virtual screen couldn't give the game a window (a CI graphics problem, not the mod)."
+    pkill -f "net.fabricmc|org.quiltmc|cpw.mods|neoforged|devlaunchinjector"; kill $GAME; wait $GAME; exit 3
+  fi
   if [ "$(date +%s)" -gt $deadline ]; then echo "Timed out after 15 minutes"; pkill -f "net.fabricmc|org.quiltmc|cpw.mods|neoforged|devlaunchinjector" ; kill $GAME; break; fi
   sleep 0.4
 done
