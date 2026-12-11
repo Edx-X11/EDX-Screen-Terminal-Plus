@@ -18,6 +18,11 @@ apply plugin: obf ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom
 def centralMirror = repositories.maven { name = 'MavenCentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
 repositories.remove(centralMirror)
 repositories.addFirst(centralMirror)
+// Loom and ModDevGradle also add Maven Central themselves (Loom only allows LWJGL from there):
+// point those at the mirror too
+repositories.withType(MavenArtifactRepository).configureEach { r ->
+    if (r.url.toString().startsWith('https://repo.maven.apache.org/') || r.url.toString().startsWith('https://repo1.maven.org/')) r.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+}
 afterEvaluate { logger.lifecycle('Repositories, in order: ' + repositories.collect { it.name }.join(', ')) }
 
 String mcVer = project.mc
