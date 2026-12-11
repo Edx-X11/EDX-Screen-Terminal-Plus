@@ -29,20 +29,65 @@ jobs:
   mod:
     needs: test
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - { loader: fabric, mc: '1.14.4' }
+          - { loader: fabric, mc: '1.15.2' }
+          - { loader: fabric, mc: '1.16.5' }
+          - { loader: fabric, mc: '1.17.1' }
+          - { loader: fabric, mc: '1.18.2' }
+          - { loader: fabric, mc: '1.19.4' }
+          - { loader: fabric, mc: '1.20.1' }
+          - { loader: fabric, mc: '1.20.4' }
+          - { loader: fabric, mc: '1.20.6' }
+          - { loader: fabric, mc: '1.21.1' }
+          - { loader: fabric, mc: '1.21.4' }
+          - { loader: fabric, mc: '1.21.8' }
+          - { loader: fabric, mc: '1.21.11' }
+          - { loader: fabric, mc: '26.1.2' }
+          - { loader: fabric, mc: '26.2' }
+          - { loader: fabric, mc: '26.3' }
+          - { loader: fabric, mc: '26.4' }
+          - { loader: neoforge, mc: '1.20.4' }
+          - { loader: neoforge, mc: '1.20.6' }
+          - { loader: neoforge, mc: '1.21.1' }
+          - { loader: neoforge, mc: '1.21.4' }
+          - { loader: neoforge, mc: '1.21.8' }
+          - { loader: neoforge, mc: '1.21.11' }
+          - { loader: neoforge, mc: '26.1.2' }
+          - { loader: neoforge, mc: '26.2' }
+          - { loader: neoforge, mc: '26.3' }
+          - { loader: neoforge, mc: '26.4' }
+      max-parallel: 12
+    name: mod ${{ matrix.loader }} ${{ matrix.mc }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: |
+            8
+            16
+            17
+            21
+            25
       - uses: gradle/actions/setup-gradle@v4
-      - name: Build the Fabric mod
-        working-directory: fabric-mod
-        run: ./gradlew build -Pmod_version=${{ inputs.version }}
+      - name: Build the mod (Fabric builds also make the Quilt jar)
+        run: |
+          cd mod
+          for i in 1 2 3; do
+            ./gradlew -p ${{ matrix.loader }} -Pmc=${{ matrix.mc }} -Pmod_version=${{ inputs.version }} build -x test --console=plain && break
+            [ $i -lt 3 ] || exit 1
+            echo "Retrying in $((i*90))s"; sleep $((i*90))
+          done
+          ls -l ${{ matrix.loader }}/build/libs
       - uses: actions/upload-artifact@v4
         with:
-          name: mod
-          path: fabric-mod/build/libs/edx-screen-terminal-fabric-${{ inputs.version }}.jar
+          name: mod-${{ matrix.loader }}-${{ matrix.mc }}
+          path: |
+            mod/${{ matrix.loader }}/build/libs/*.jar
+            !mod/${{ matrix.loader }}/build/libs/*-sources.jar
 
   release:
     needs: [test, mod]
@@ -69,8 +114,9 @@ jobs:
           get "$NODE_MODERN" "node-v$NODE_MODERN-linux-x64.tar.xz"
       - uses: actions/download-artifact@v4
         with:
-          name: mod
-          path: mod
+          pattern: mod-*
+          path: modjars
+          merge-multiple: true
       - name: Build the packages
         run: |
           set -e
@@ -97,8 +143,8 @@ jobs:
           # Any OS with Node 12+ (OpenBSD, FreeBSD, macOS, ARM boards)
           d="build/$NAME-$VERSION-any-os"; base "$d"
           (cd build && tar -czf "../dist/$NAME-$VERSION-any-os.tar.gz" "$NAME-$VERSION-any-os")
-          cp mod/*.jar dist/
-          (cd dist && sha256sum * > SHA256SUMS)
+          mkdir -p dist/mod && cp modjars/*.jar dist/mod/ && (cd dist/mod && zip -q ../EDX-Screen-Terminal-Plus-$VERSION-mod-all-versions.zip *.jar) && rm -rf dist/mod
+          (cd dist && sha256sum * > SHA256SUMS) && (cd modjars && sha256sum *.jar >> ../dist/SHA256SUMS)
           ls -la dist
       - name: Publish the release
         run: |
@@ -111,8 +157,10 @@ jobs:
           | \`EDX-Screen-Terminal-Plus-$VERSION-windows7.zip\` | Windows 7 / 8 / 8.1 (Node.js 13.14 included) |
           | \`EDX-Screen-Terminal-Plus-$VERSION-linux-x64.tar.gz\` | Linux x64 (Node.js included) |
           | \`EDX-Screen-Terminal-Plus-$VERSION-any-os.tar.gz\` | OpenBSD, FreeBSD, macOS, ARM: install Node.js 12+ first |
-          | \`edx-screen-terminal-fabric-$VERSION.jar\` | Fabric mod for Minecraft 26.3 (needs Fabric API and Java 25) |
+          | \`EDX-Screen-Terminal-Plus-$VERSION-mod-all-versions.zip\` | The in-game mod for every version: pick the one jar for your loader and Minecraft version |
           | \`SHA256SUMS\` | checksums |
+
+          **The mod:** \`edx-screen-terminal-<fabric|quilt|neoforge>-$VERSION-mc<version>.jar\`, for Minecraft 1.14.4 to 26.4 on Fabric (needs Fabric API), Quilt, and 1.20.4+ on NeoForge. They're also attached one by one below.
 
           Unzip anywhere, then double-click **EDX Screen Terminal Plus.cmd** (Windows) or run \`./edx-screen-terminal.sh\`.
           Full guide: https://github.com/${GITHUB_REPOSITORY}/wiki
@@ -120,4 +168,4 @@ jobs:
           Free and open source under the MIT licence.
           NOTES
           sed -i 's/^          //' notes.md
-          gh release create "v$VERSION" --title "E_DX SCREEN TERMINAL PLUS $VERSION" --notes-file notes.md --target "$GITHUB_SHA" dist/*
+          gh release create "v$VERSION" --title "E_DX SCREEN TERMINAL PLUS $VERSION" --notes-file notes.md --target "$GITHUB_SHA" dist/* modjars/*.jar

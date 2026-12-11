@@ -1,0 +1,77 @@
+// E_DX SCREEN TERMINAL PLUS for NeoForge, Minecraft 1.20.4 to 26.4.
+//   ../gradlew -p neoforge -Pmc=1.21.1 build     -> build/libs/edx-screen-terminal-neoforge-<ver>-mc1.21.1.jar
+//   ../gradlew -p neoforge -Pmc=1.21.1 runClient
+plugins {
+    id 'edx.multiversion' apply false
+    id 'net.neoforged.moddev' version "${moddev_version}" apply false
+}
+ext.edxLoader = 'neoforge'
+apply plugin: 'edx.multiversion'
+if (!project.hasProperty('neoforge')) throw new GradleException("NeoForge has no build for Minecraft ${project.mc} (see ../versions/${project.mc}.properties)")
+apply plugin: 'net.neoforged.moddev'
+
+// Google's copy of Maven Central first: Maven Central itself refuses busy CI runners (429)
+def centralMirror = repositories.maven { name = 'MavenCentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+repositories.remove(centralMirror)
+repositories.addFirst(centralMirror)
+// Loom and ModDevGradle also add Maven Central themselves (Loom only allows LWJGL from there):
+// point those at the mirror too
+repositories.withType(MavenArtifactRepository).configureEach { r ->
+    if (r.url.toString().startsWith('https://repo.maven.apache.org/') || r.url.toString().startsWith('https://repo1.maven.org/')) r.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+}
+
+String mcVer = project.mc
+// Files: edx-screen-terminal-<loader>-2.1.0-mc1.20.1.jar; inside the mod: version 2.1.0+mc1.20.1
+version = "${project.mod_version}-mc${mcVer}"
+String metaVersion = "${project.mod_version}+mc${mcVer}"
+group = 'net.edx.screenterminal'
+base { archivesName = 'edx-screen-terminal-neoforge' }
+
+int javaVer = project.java.toInteger()
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(javaVer) }
+    withSourcesJar()
+}
+
+neoForge {
+    version = project.neoforge
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+        }
+    }
+    mods {
+        edx_screen_terminal {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.code.gson:gson:2.8.9'
+}
+tasks.withType(Test).configureEach { useJUnitPlatform() }
+
+def props = [
+    version : metaVersion,
+    mc_range: project.neoforge_mc_range,
+    neo_range: '[' + project.neoforge.toString().split('\\.')[0..1].join('.') + ',)',
+    // 1.20.4's loader wants mandatory=true; newer ones use type="required"
+    mandatory: mcVer == '1.20.4' ? 'mandatory = true' : '',
+]
+processResources {
+    inputs.properties props
+    exclude 'fabric.mod.json', 'quilt.mod.json', 'edx_screen_terminal.mixins.json'
+    // NeoForge 1.20.4 still reads META-INF/mods.toml; 1.20.5+ reads neoforge.mods.toml
+    if (mcVer == '1.20.4') {
+        eachFile { if (it.path == 'META-INF/neoforge.mods.toml') it.path = 'META-INF/mods.toml' }
+    }
+    filesMatching('META-INF/neoforge.mods.toml') { expand props }
+}
+
+tasks.withType(Jar).configureEach {
+    from('../../LICENSE.md') { rename { 'LICENSE_edx-screen-terminal.md' } }
+}

@@ -14,7 +14,7 @@
 - [Backups and Schedules](Backups-and-Schedules)
 - [Remote Access](Remote-Access)
 - [Users and Roles](Users-and-Roles)
-- [Fabric Mod](Fabric-Mod)
+- [The Mod](Fabric-Mod)
 
 **Reference**
 - [Security](Security)

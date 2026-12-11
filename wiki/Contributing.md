@@ -26,7 +26,7 @@ lib/backups.js, schedule.js, network.js (UPnP, tunnel), tls.js, zip.js, props.js
 public/               the web panel (index.html, app.js, style.css)
 test/                 tests (node test/run.js) and a pretend Paper server
 wiki/                 this wiki (published by .github/workflows/wiki.yml)
-fabric-mod/           the Fabric client mod
+mod/                  the in-game mod (Fabric, Quilt, NeoForge; Minecraft 1.14.4 to 26.4)
 ```
 
 ## Testing

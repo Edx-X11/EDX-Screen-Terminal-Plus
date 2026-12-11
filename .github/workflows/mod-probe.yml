@@ -1,0 +1,59 @@
+# Prints the real Minecraft and loader API for every version the mod targets (javap), so the
+# multi-version code is written against facts. Run by hand, or on pushes to the multiversion branch.
+name: Mod API probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/multiversion]
+    paths: ['tools/probe/**', '.github/workflows/mod-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: fabric, mc: '1.14.4', dep: '0.28.5+1.14', java: 8 }
+          - { kind: fabric, mc: '1.15.2', dep: '0.28.5+1.15', java: 8 }
+          - { kind: fabric, mc: '1.16.5', dep: '0.42.0+1.16', java: 8 }
+          - { kind: fabric, mc: '1.17.1', dep: '0.46.1+1.17', java: 16 }
+          - { kind: fabric, mc: '1.18.2', dep: '0.77.0+1.18.2', java: 17 }
+          - { kind: fabric, mc: '1.19.4', dep: '0.87.2+1.19.4', java: 17 }
+          - { kind: fabric, mc: '1.20.1', dep: '0.92.13+1.20.1', java: 17 }
+          - { kind: fabric, mc: '1.20.4', dep: '0.97.3+1.20.4', java: 17 }
+          - { kind: fabric, mc: '1.20.6', dep: '0.100.8+1.20.6', java: 21 }
+          - { kind: fabric, mc: '1.21.1', dep: '0.116.19+1.21.1', java: 21 }
+          - { kind: fabric, mc: '1.21.4', dep: '0.119.4+1.21.4', java: 21 }
+          - { kind: fabric, mc: '1.21.8', dep: '0.136.1+1.21.8', java: 21 }
+          - { kind: fabric, mc: '1.21.11', dep: '0.141.7+1.21.11', java: 21 }
+          - { kind: fabric, mc: '26.1.2', dep: '0.155.4+26.1.2', java: 25 }
+          - { kind: fabric, mc: '26.2', dep: '0.161.1+26.2', java: 25 }
+          - { kind: fabric, mc: '26.3', dep: '0.169.0+26.3', java: 25 }
+          - { kind: fabric, mc: '26.4', dep: '0.169.3+26.4.1', java: 25 }
+          - { kind: neoforge, mc: '1.20.4', dep: '20.4.253', java: 17 }
+          - { kind: neoforge, mc: '1.20.6', dep: '20.6.144', java: 21 }
+          - { kind: neoforge, mc: '1.21.1', dep: '21.1.268', java: 21 }
+          - { kind: neoforge, mc: '1.21.4', dep: '21.4.161', java: 21 }
+          - { kind: neoforge, mc: '1.21.8', dep: '21.8.57', java: 21 }
+          - { kind: neoforge, mc: '1.21.11', dep: '21.11.48', java: 21 }
+          - { kind: neoforge, mc: '26.1.2', dep: '26.1.2.130', java: 25 }
+          - { kind: neoforge, mc: '26.3', dep: '26.3.0.119', java: 25 }
+          - { kind: neoforge, mc: '26.4', dep: '26.4.0.10-beta', java: 25 }
+    name: ${{ matrix.kind }} ${{ matrix.mc }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: |
+            8
+            16
+            17
+            21
+            25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Probe
+        timeout-minutes: 25
+        run: bash tools/probe/probe.sh ${{ matrix.kind }} ${{ matrix.mc }} '${{ matrix.dep }}' ${{ matrix.java }}
