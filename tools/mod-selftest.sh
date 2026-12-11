@@ -11,9 +11,12 @@ rm -rf "$OUT"; mkdir -p "$OUT/shots"
 export EDX_SELFTEST="$OUT/result.txt"
 cd "$ROOT/mod"
 TASK=runClient
-# Without CI set, Loom doesn't start its own hidden screen, so the game draws on ours (for screenshots)
-env -u CI ./gradlew -p "$LOADER" -Pmc="$MC" "$@" --console=plain $TASK > "$OUT/game.log" 2>&1 &
+# Without CI set, Loom doesn't start its own hidden screen, so the game draws on ours (for
+# screenshots). EDX_LOOM_XVFB=1 keeps Loom's own screen instead.
+if [ "${EDX_LOOM_XVFB:-}" = 1 ]; then UNSET=""; else UNSET="-u CI"; fi
+env $UNSET ./gradlew -p "$LOADER" -Pmc="$MC" "$@" --console=plain $TASK > "$OUT/game.log" 2>&1 &
 GAME=$!
+( sleep 90; echo "virtual screens:"; ps -eo args | grep -i "[X]vfb" ) &
 seen=0
 deadline=$(( $(date +%s) + 900 ))
 while kill -0 $GAME 2>/dev/null; do
@@ -40,5 +43,5 @@ if grep -q "^PASS" "$EDX_SELFTEST" 2>/dev/null; then
   exit 0
 fi
 echo "SELF-TEST FAILED ($LOADER $MC, gradle exit $CODE). Last lines of the game log:"
-tail -200 "$OUT/game.log"
+grep -E "Loading [0-9]+ mods|edx_screen_terminal|EDX Screen Terminal" "$OUT/game.log" | head -20; tail -150 "$OUT/game.log"
 exit 1
