@@ -212,6 +212,10 @@ public final class PanelClient {
         if (c instanceof HttpsURLConnection) {
             HttpsURLConnection https = (HttpsURLConnection) c;
             https.setSSLSocketFactory(sslFactory);
+            // Java hands the host-name check to the trust manager above (it is an
+            // X509ExtendedTrustManager), and that accepts only the pinned certificate, so a panel
+            // reached by an address that isn't in its certificate still works (tested in
+            // PanelIntegrationTest with EDX_PANEL_ALIAS_URL).
             https.setHostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier());
         }
         c.setConnectTimeout(TIMEOUT_MS);
