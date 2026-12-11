@@ -212,7 +212,7 @@ public final class PanelClient {
         if (c instanceof HttpsURLConnection) {
             HttpsURLConnection https = (HttpsURLConnection) c;
             https.setSSLSocketFactory(sslFactory);
-            https.setHostnameVerifier((host, session) -> true); // the certificate pin does the checking
+            https.setHostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier());
         }
         c.setConnectTimeout(TIMEOUT_MS);
         c.setReadTimeout(TIMEOUT_MS);
