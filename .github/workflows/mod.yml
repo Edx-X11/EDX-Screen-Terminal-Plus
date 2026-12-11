@@ -27,8 +27,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: cd mod && ./gradlew -p build-logic test --console=plain
 
+  plan:
+    name: Pick the versions to test
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.pick.outputs.targets }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        # Every version, unless .github/mod-only.txt lists some (one per line, e.g. "neoforge 26.4" or "quilt 1.20.1")
+        run: |
+          ALL='[{"loader": "fabric", "mc": "1.14.4"}, {"loader": "fabric", "mc": "1.15.2"}, {"loader": "fabric", "mc": "1.16.5"}, {"loader": "fabric", "mc": "1.17.1"}, {"loader": "fabric", "mc": "1.18.2"}, {"loader": "fabric", "mc": "1.19.4"}, {"loader": "fabric", "mc": "1.20.1"}, {"loader": "fabric", "mc": "1.20.4"}, {"loader": "fabric", "mc": "1.20.6"}, {"loader": "fabric", "mc": "1.21.1"}, {"loader": "fabric", "mc": "1.21.4"}, {"loader": "fabric", "mc": "1.21.8"}, {"loader": "fabric", "mc": "1.21.11"}, {"loader": "fabric", "mc": "26.1.2"}, {"loader": "fabric", "mc": "26.2"}, {"loader": "fabric", "mc": "26.3"}, {"loader": "fabric", "mc": "26.4"}, {"loader": "neoforge", "mc": "1.20.4"}, {"loader": "neoforge", "mc": "1.20.6"}, {"loader": "neoforge", "mc": "1.21.1"}, {"loader": "neoforge", "mc": "1.21.4"}, {"loader": "neoforge", "mc": "1.21.8"}, {"loader": "neoforge", "mc": "1.21.11"}, {"loader": "neoforge", "mc": "26.1.2"}, {"loader": "neoforge", "mc": "26.2"}, {"loader": "neoforge", "mc": "26.3"}, {"loader": "neoforge", "mc": "26.4"}, {"loader": "fabric", "mc": "1.20.1", "quilt": true}, {"loader": "fabric", "mc": "1.21.1", "quilt": true}]'
+          if [ -s .github/mod-only.txt ]; then
+            T=$(node -e "const all=JSON.parse(process.argv[1]);const want=require('fs').readFileSync('.github/mod-only.txt','utf8').split('\\n').map(s=>s.trim()).filter(Boolean);console.log(JSON.stringify(all.filter(t=>want.includes((t.quilt?'quilt':t.loader)+' '+t.mc))))" "$ALL")
+          else T="$ALL"; fi
+          echo "targets=$T" >> "$GITHUB_OUTPUT"
+          echo "$T"
+
   mod:
-    needs: build-logic
+    needs: [build-logic, plan]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -36,36 +53,7 @@ jobs:
       # Maven Central answers "429 Too Many Requests" when ~30 builds download at once
       max-parallel: 8
       matrix:
-        include:
-          - { loader: fabric, mc: '1.14.4' }
-          - { loader: fabric, mc: '1.15.2' }
-          - { loader: fabric, mc: '1.16.5' }
-          - { loader: fabric, mc: '1.17.1' }
-          - { loader: fabric, mc: '1.18.2' }
-          - { loader: fabric, mc: '1.19.4' }
-          - { loader: fabric, mc: '1.20.1' }
-          - { loader: fabric, mc: '1.20.4' }
-          - { loader: fabric, mc: '1.20.6' }
-          - { loader: fabric, mc: '1.21.1' }
-          - { loader: fabric, mc: '1.21.4' }
-          - { loader: fabric, mc: '1.21.8' }
-          - { loader: fabric, mc: '1.21.11' }
-          - { loader: fabric, mc: '26.1.2' }
-          - { loader: fabric, mc: '26.2' }
-          - { loader: fabric, mc: '26.3' }
-          - { loader: fabric, mc: '26.4' }
-          - { loader: neoforge, mc: '1.20.4' }
-          - { loader: neoforge, mc: '1.20.6' }
-          - { loader: neoforge, mc: '1.21.1' }
-          - { loader: neoforge, mc: '1.21.4' }
-          - { loader: neoforge, mc: '1.21.8' }
-          - { loader: neoforge, mc: '1.21.11' }
-          - { loader: neoforge, mc: '26.1.2' }
-          - { loader: neoforge, mc: '26.2' }
-          - { loader: neoforge, mc: '26.3' }
-          - { loader: neoforge, mc: '26.4' }
-          - { loader: fabric, mc: '1.20.1', quilt: true }
-          - { loader: fabric, mc: '1.21.1', quilt: true }
+        include: ${{ fromJSON(needs.plan.outputs.targets) }}
     name: ${{ matrix.quilt && 'quilt' || matrix.loader }} ${{ matrix.mc }}
     steps:
       - uses: actions/checkout@v4
@@ -136,7 +124,10 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: '1'
           MESA_GL_VERSION_OVERRIDE: '4.6'
           MESA_GLSL_VERSION_OVERRIDE: '460'
-        run: xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" bash tools/mod-selftest.sh ${{ matrix.loader }} ${{ matrix.mc }} $EXTRA
+          __GLX_VENDOR_LIBRARY_NAME: mesa
+        run: |
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" sh -c 'glxinfo -B 2>&1 | head -12; vulkaninfo --summary 2>&1 | grep -iE "deviceName|driverName|apiVersion|ERROR" | head -6' || true
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" bash tools/mod-selftest.sh ${{ matrix.loader }} ${{ matrix.mc }} $EXTRA
       - name: Screenshots (base64, so they can be read from the log)
         if: always()
         run: |

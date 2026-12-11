@@ -17,7 +17,6 @@
       "icon": "assets/edx_screen_terminal/icon.png"
     },
     "intermediate_mappings": "net.fabricmc:intermediary",
-    "environment": "client",
     "entrypoints": {
       "client_init": "net.edx.screenterminal.fabric.EdxTerminalFabric"
     },
