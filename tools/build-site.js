@@ -33,6 +33,9 @@ for (const f of ['index.html', 'landing.css']) {
 copyDir(path.join(ROOT, 'docs', 'screenshots'), path.join(OUT, 'screenshots'));
 fs.copyFileSync(path.join(ROOT, 'public', 'icon.png'), path.join(OUT, 'icon.png'));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
+// for search engines: the project page is the one to show; the demo stays out of results (see below)
+fs.writeFileSync(path.join(OUT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+  '  <url><loc>https://edx-x11.github.io/EDX-Screen-Terminal-Plus/</loc><lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod></url>\n</urlset>\n');
 
 // Demo: the real panel files, with relative paths and the pretend server loaded first
 const DEMO = path.join(OUT, 'demo');
@@ -43,6 +46,7 @@ html = replaceOnce(html, 'href="/style.css"', 'href="style.css"', 'index.html');
 html = replaceOnce(html, '<script src="/app.js"></script>',
   '<link rel="stylesheet" href="demo.css">\n<script src="demo-api.js"></script>\n<script src="app.js"></script>', 'index.html');
 html = replaceOnce(html, '<title>E_DX SCREEN TERMINAL PLUS</title>', '<title>Demo: E_DX SCREEN TERMINAL PLUS</title>', 'index.html');
+html = html.replace('<head>', '<head>\n<meta name="robots" content="noindex">');
 fs.writeFileSync(path.join(DEMO, 'index.html'), html);
 
 let app = fs.readFileSync(path.join(DEMO, 'app.js'), 'utf8');
