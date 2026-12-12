@@ -35,7 +35,7 @@ fs.copyFileSync(path.join(ROOT, 'public', 'icon.png'), path.join(OUT, 'icon.png'
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 // for search engines: the project page is the one to show; the demo stays out of results (see below)
 fs.writeFileSync(path.join(OUT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-  '  <url><loc>https://edx-x11.github.io/EDX-Screen-Terminal-Plus/</loc></url>\n</urlset>\n');
+  '  <url><loc>https://edx-x11.github.io/EDX-Screen-Terminal-Plus/</loc><lastmod>' + new Date().toISOString().slice(0, 10) + '</lastmod></url>\n</urlset>\n');
 
 // Demo: the real panel files, with relative paths and the pretend server loaded first
 const DEMO = path.join(OUT, 'demo');
