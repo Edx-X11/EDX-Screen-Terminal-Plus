@@ -48,7 +48,9 @@ Pick a theme from the menu in the top bar, or under **My Account → Look and fe
 
 | Theme | Look |
 |---|---|
-| **E_DX rose** (default) | The same colours and layout as the EDX Live Weather apps: deep rose-black, flat panels with a rose bar on top, and big light numbers. The stripe down the left edge changes colour with the server: rose when running, amber while starting or stopping, grey when stopped, deep pink after a crash. |
+| **E_DX Rose, match the device** | The default: E_DX Rose on a device set to dark, Rose Dawn on one set to light, and it follows when the device switches. |
+| **E_DX Rose (dark)** | The same colours and layout as the EDX Live Weather apps: deep rose-black, flat panels with a rose bar on top, and big light numbers. The stripe down the left edge changes colour with the server: rose when running, amber while starting or stopping, grey when stopped, deep pink after a crash. |
+| **Rose Dawn (light)** | The light version of E_DX Rose: blush backgrounds, deep plum text and rose accents, with the same layout and status stripe. |
 | **MS-DOS blue** | Blue screen, double-line boxes, yellow headings, F-key menu. |
 | **Green screen** / **Amber screen** | Old CRT terminals. |
 | **Linux console** | Grey on black, like an early Linux text console. |

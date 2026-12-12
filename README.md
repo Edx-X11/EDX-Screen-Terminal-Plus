@@ -69,7 +69,7 @@ There are two parts, and they work together:
 | **Remote access** | **UPnP** asks your router to open ports and reads your public IP from it. A **quick tunnel** (if `cloudflared` is installed) gives the panel a public `https://…trycloudflare.com` address, with no router changes. |
 | **Updates itself** | The panel checks GitHub for new releases, or for every change if you prefer, and installs them by itself once the Minecraft server has been stopped for a couple of minutes. Releases are checked against their SHA-256 checksums, and the new version has to start before it replaces the old one. |
 | **Users** | Owner, admin, moderator and viewer roles, FTP access per user, and an activity log. |
-| **Looks** | **E_DX rose** (the default, the same look as the EDX Live Weather apps). Also MS-DOS blue, green screen, amber screen, Linux console and Modern. The side stripe changes colour with the server's state. F1-F10 jump between pages. Works on phones and on big monitors. |
+| **Looks** | **E_DX Rose** (the default, the same look as the EDX Live Weather apps), dark or light (**Rose Dawn**), matching your device's light or dark setting. Also MS-DOS blue, green screen, amber screen, Linux console and Modern. The side stripe changes colour with the server's state. F1-F10 jump between pages. Works on phones and on big monitors. |
 
 ## Screenshots
 

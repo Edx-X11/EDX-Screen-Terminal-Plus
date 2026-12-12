@@ -1,14 +1,14 @@
 /* Project page: the E_DX rose look (same colours as the panel and the EDX Live Weather apps) */
 :root {
   --bg: #160c12; --deep: #0f080c; --panel: #24131b; --panel2: #331a26; --rose: #e7a3ad; --rose-dark: #c46b78;
-  --ink: #f1dfe3; --dim: #b9a0a7; --border: #4a2735;
+  --ink: #f1dfe3; --dim: #b9a0a7; --border: #4a2735; --on-rose: #160c12;
   --sans: "Segoe UI", system-ui, -apple-system, "Ubuntu", "Cantarell", Arial, sans-serif;
   --mono: "Cascadia Mono", "Consolas", "DejaVu Sans Mono", monospace;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--deep); color: var(--ink); font: 16px/1.6 var(--sans); }
-a { color: #f3c1c9; }
+a { color: var(--link, #f3c1c9); }
 code { font-family: var(--mono); font-size: .92em; background: var(--deep); padding: 1px 5px; }
 img { max-width: 100%; height: auto; display: block; }
 .small { font-size: 14px; } .dim { color: var(--dim); }
@@ -16,7 +16,7 @@ img { max-width: 100%; height: auto; display: block; }
 .stripe { position: fixed; left: 0; top: 0; bottom: 0; width: 10px; background: var(--rose); z-index: 10; }
 
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
-  padding: 10px 24px 10px 34px; background: rgba(15, 8, 12, .94); border-bottom: 1px solid var(--border); backdrop-filter: blur(6px); }
+  padding: 10px 24px 10px 34px; background: color-mix(in srgb, var(--deep) 94%, transparent); border-bottom: 1px solid var(--border); backdrop-filter: blur(6px); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--rose); font-weight: 700; letter-spacing: 1px; text-decoration: none; }
 .brand img { image-rendering: pixelated; }
 .top nav { display: flex; gap: 18px; flex-wrap: wrap; margin-left: auto; }
@@ -32,13 +32,13 @@ h3 { color: var(--rose); margin: 0 0 6px; font-size: 17px; }
 .lead { font-size: 18px; color: var(--ink); max-width: 560px; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px; align-items: center; margin-top: 48px; }
-.hero-shot { display: block; border-top: 6px solid var(--rose); box-shadow: 0 24px 60px rgba(0, 0, 0, .55); transition: transform .2s; }
+.hero-shot { display: block; border-top: 6px solid var(--rose); box-shadow: 0 24px 60px var(--shadow, rgba(0, 0, 0, .55)); transition: transform .2s; }
 .hero-shot:hover { transform: translateY(-3px); }
 
 .btn { display: inline-block; padding: 10px 20px; background: var(--panel2); color: var(--ink); text-decoration: none; font-weight: 600; transition: filter .15s; }
 .btn:hover { filter: brightness(1.25); }
 .btn:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; }
-.btn.primary { background: var(--rose-dark); color: #fff; }
+.btn.primary { background: var(--rose-dark); color: var(--on-rose, #fff); }
 .cta { display: flex; gap: 10px; flex-wrap: wrap; margin: 22px 0 10px; }
 
 .card-section { background: var(--panel); border-top: 6px solid var(--rose); padding: 24px 28px 28px; }
@@ -72,3 +72,45 @@ footer p { margin: 4px 0; }
   .shots { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .hero-shot, .btn { transition: none; } }
+
+/* ---------------------------------------------------------------- Rose Dawn, the light theme
+   Used when the browser prefers light, unless the visitor picked dark with the theme button; or when they picked light. */
+@media (prefers-color-scheme: light) {
+:root:not([data-theme="dark"]) {
+  --bg: #fbf4f5;
+  --deep: #efe2e5;
+  --panel: #f5e9ec;
+  --panel2: #ecd9de;
+  --rose: #9e475c;
+  --rose-dark: #933f53;
+  --ink: #3a2430;
+  --dim: #5c4452;
+  --border: #dcc0c7;
+  --link: #8a3449;
+  --on-accent: #ffffff;
+  color-scheme: light;
+  --shadow: rgba(110, 50, 68, .25);
+  --on-rose: #ffffff;
+}
+}
+:root[data-theme="light"] {
+  --bg: #fbf4f5;
+  --deep: #efe2e5;
+  --panel: #f5e9ec;
+  --panel2: #ecd9de;
+  --rose: #9e475c;
+  --rose-dark: #933f53;
+  --ink: #3a2430;
+  --dim: #5c4452;
+  --border: #dcc0c7;
+  --link: #8a3449;
+  --on-accent: #ffffff;
+  color-scheme: light;
+  --shadow: rgba(110, 50, 68, .25);
+  --on-rose: #ffffff;
+}
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid var(--night4); background: transparent; color: var(--dim); cursor: pointer; flex-shrink: 0; }
+.theme-toggle:hover { color: var(--rose); border-color: var(--rose); }
+.theme-toggle:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.theme-toggle .sun { display: none; } .theme-toggle.is-light .sun { display: block; } .theme-toggle.is-light .moon { display: none; }
+.top .theme-toggle { margin-left: 4px; }
