@@ -6,7 +6,7 @@
 
   // ------------------------------------------------------------------ tiny helpers
   var S = { me: null, csrf: '', state: null, page: 'dashboard', lines: [], lastLine: 0, serverState: 'stopped',
-    players: [], perf: null, catalog: null, es: null, theme: 'edx' };
+    players: [], perf: null, catalog: null, es: null, theme: 'auto' };
 
   function h(tag, props) {
     var el = document.createElement(tag);
@@ -110,11 +110,18 @@
   function box(title) { var b = h('section', { class: 'box' }, title ? h('h2', { text: title }) : null); for (var i = 1; i < arguments.length; i++) add(b, arguments[i]); return b; }
 
   // ------------------------------------------------------------------ themes
-  var THEMES = { edx: 'E_DX rose (weather app)', dos: 'MS-DOS blue', green: 'Green screen', amber: 'Amber screen', tty: 'Linux console', modern: 'Modern' };
-  function setTheme(t) {
-    if (!THEMES[t]) t = 'edx';
-    S.theme = t;
+  var THEMES = { auto: 'E_DX Rose, match the device', edx: 'E_DX Rose (dark)', dawn: 'Rose Dawn (light)', dos: 'MS-DOS blue', green: 'Green screen', amber: 'Amber screen', tty: 'Linux console', modern: 'Modern' };
+  // "auto" is E_DX Rose or Rose Dawn, whichever matches the device's light or dark setting, and follows it when it changes
+  var lightMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  function paintTheme() {
+    var t = S.theme === 'auto' ? (lightMedia && lightMedia.matches ? 'dawn' : 'edx') : S.theme;
     document.body.className = 'theme-' + t;
+  }
+  if (lightMedia && lightMedia.addEventListener) lightMedia.addEventListener('change', function () { if (S.theme === 'auto') paintTheme(); });
+  function setTheme(t) {
+    if (!THEMES[t]) t = 'auto';
+    S.theme = t;
+    paintTheme();
     store('theme', t);
   }
 
@@ -123,7 +130,7 @@
     if (S.es) { S.es.close(); S.es = null; }
     return api('GET', '/api/state').then(function (st) {
       S.state = st;
-      setTheme(store('theme') || st.theme || 'edx');
+      setTheme(store('theme') || st.theme || 'auto');
       document.title = st.title + ' \u2014 E_DX SCREEN TERMINAL PLUS';
       if (st.needsSetup) return showSetup();
       if (!st.loggedIn) return showLogin();

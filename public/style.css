@@ -1,5 +1,6 @@
 /* E_DX SCREEN TERMINAL PLUS
-   Themes: edx (the default: E_DX rose, the same look as the EDX Live Weather apps),
+   Themes: edx (E_DX Rose, the same look as the EDX Live Weather apps), dawn (Rose Dawn, its light version;
+   the default "auto" picks edx or dawn from the device's light/dark setting),
    dos (MS-DOS blue), green and amber (CRT terminals), tty (early Linux console)
    and modern (clean cards). Works from phones to big screens. */
 
@@ -10,6 +11,12 @@
 }
 .theme-edx    { --font: "Segoe UI", system-ui, -apple-system, "Ubuntu", "Cantarell", Arial, sans-serif; --radius: 0;
                 --bg:#160c12; --panel:#24131b; --panel2:#331a26; --text:#f1dfe3; --dim:#b9a0a7; --accent:#e7a3ad; --accent2:#f3c1c9; --bar:#0f080c; --bartext:#f1dfe3; --ok:#8fd6a5; --bad:#ec7a98; --warn:#f0a359; --border:#4a2735; --input:#0f080c; --inputtext:#f1dfe3; --sel:#c46b78; --seltext:#ffffff; --stripe:#e7a3ad; }
+.theme-dawn   { --font: "Segoe UI", system-ui, -apple-system, "Ubuntu", "Cantarell", Arial, sans-serif; --radius: 0; color-scheme: light;
+                --bg:#fbf4f5; --panel:#f5e9ec; --panel2:#ecd9de; --text:#3a2430; --dim:#5c4452; --accent:#9e475c; --accent2:#8a3449; --bar:#efe2e5; --bartext:#3a2430; --ok:#26704a; --bad:#ae3249; --warn:#8d520d; --border:#dcc0c7; --input:#fffafb; --inputtext:#3a2430; --sel:#933f53; --seltext:#ffffff; --stripe:#9e475c; }
+.theme-dawn .btn.danger { color: #ffffff; }
+.theme-dawn .dialog { box-shadow: 8px 8px 0 rgba(110, 50, 68, .28); }
+.theme-dawn .toast { box-shadow: 4px 4px 0 rgba(110, 50, 68, .28); }
+.theme-dawn .overlay { background: rgba(58, 36, 48, .45); }
 .theme-dos    { --bg:#0000aa; --panel:#0000aa; --panel2:#000080; --text:#ffffff; --dim:#aaaaaa; --accent:#ffff55; --accent2:#55ffff; --bar:#aaaaaa; --bartext:#000000; --ok:#55ff55; --bad:#ff5555; --warn:#ffff55; --border:#aaaaaa; --input:#000000; --inputtext:#ffffff; --sel:#00aaaa; --seltext:#000000; }
 .theme-green  { --bg:#020a02; --panel:#041204; --panel2:#071c07; --text:#33ff66; --dim:#1f9e3f; --accent:#a8ff60; --accent2:#33ff66; --bar:#33ff66; --bartext:#020a02; --ok:#a8ff60; --bad:#ff6655; --warn:#ffd700; --border:#1f9e3f; --input:#000000; --inputtext:#33ff66; --sel:#33ff66; --seltext:#000000; }
 .theme-amber  { --bg:#0d0700; --panel:#150b00; --panel2:#201100; --text:#ffb000; --dim:#a87400; --accent:#ffd27a; --accent2:#ffb000; --bar:#ffb000; --bartext:#0d0700; --ok:#ffd27a; --bad:#ff6b4a; --warn:#fff0a0; --border:#a87400; --input:#000000; --inputtext:#ffb000; --sel:#ffb000; --seltext:#000000; }

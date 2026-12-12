@@ -40,4 +40,4 @@ Yes. The layout adapts to phones and tablets.
 They join through Geyser/Floodgate as usual, and their `.Names` work everywhere in the panel.
 
 **Why does it look like that?**
-The default E_DX rose theme matches the EDX Live Weather apps. The panel was inspired by Multicraft and old MS-DOS and early Linux terminals, so those looks are one click away in the theme menu (top bar, or Account > Look and feel): MS-DOS blue, green screen, amber screen, Linux console, and Modern. The console always stays terminal-style.
+The default E_DX Rose theme matches the EDX Live Weather apps, and switches to Rose Dawn, its light version, when your device is set to light. The panel was inspired by Multicraft and old MS-DOS and early Linux terminals, so those looks are one click away in the theme menu (top bar, or Account > Look and feel): MS-DOS blue, green screen, amber screen, Linux console, and Modern. The console always stays terminal-style.

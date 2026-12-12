@@ -70,7 +70,7 @@
   ].map(function (p) { return { key: p[0], value: p[0] === 'rcon.password' ? '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022' : p[1], secret: p[0] === 'rcon.password', label: p[2], type: p[3], group: p[4] }; });
 
   W.settings = {
-    panel: { host: '0.0.0.0', port: 25580, https: true, tlsCert: '', tlsKey: '', publicHost: '', openBrowser: true, theme: 'edx', title: W.title },
+    panel: { host: '0.0.0.0', port: 25580, https: true, tlsCert: '', tlsKey: '', publicHost: '', openBrowser: true, theme: 'auto', title: W.title },
     server: { jar: 'paper-26.3-12.jar', java: 'java', memoryMin: '2G', memoryMax: '6G', jvmArgs: ['-XX:+UseG1GC', '-XX:+ParallelRefProcEnabled', '-XX:MaxGCPauseMillis=200'], serverArgs: ['--nogui'], command: null, autoStart: false, autoRestart: true, stopTimeoutSeconds: 60 },
     ftp: { enabled: true, host: '0.0.0.0', port: 2121, passivePortMin: 50000, passivePortMax: 50010, passiveAddress: '', requireTls: true },
     share: { enabled: true, defaultHours: 24 },
@@ -351,7 +351,7 @@
   var routes = [];
   function on(method, re, perm, fn) { routes.push({ method: method, re: re, perm: perm, fn: fn }); }
 
-  on('GET', /^\/api\/state$/, null, function () { return { product: 'E_DX SCREEN TERMINAL PLUS', version: VERSION, needsSetup: false, loggedIn: !!W.me, title: W.title, theme: 'edx', me: W.me ? me() : null }; });
+  on('GET', /^\/api\/state$/, null, function () { return { product: 'E_DX SCREEN TERMINAL PLUS', version: VERSION, needsSetup: false, loggedIn: !!W.me, title: W.title, theme: 'auto', me: W.me ? me() : null }; });
   on('POST', /^\/api\/login$/, null, function (b) {
     var name = String(b.username || '').trim();
     if (!name || !b.password) fail(400, 'Type any name and password. (It\'s a demo: nothing is checked or stored.)');
