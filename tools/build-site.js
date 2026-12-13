@@ -27,11 +27,12 @@ rm(OUT);
 fs.mkdirSync(OUT, { recursive: true });
 
 // Project page
-for (const f of ['index.html', 'landing.css']) {
+for (const f of ['index.html', 'landing.css', 'edx-load.css', 'edx-load.js']) {
   fs.writeFileSync(path.join(OUT, f), fs.readFileSync(path.join(ROOT, 'site', f), 'utf8').split('{{VERSION}}').join(VERSION));
 }
 copyDir(path.join(ROOT, 'docs', 'screenshots'), path.join(OUT, 'screenshots'));
 fs.copyFileSync(path.join(ROOT, 'public', 'icon.png'), path.join(OUT, 'icon.png'));
+fs.copyFileSync(path.join(ROOT, 'site', 'edx-logo.png'), path.join(OUT, 'edx-logo.png'));
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 // for search engines: the project page is the one to show; the demo stays out of results (see below)
 fs.writeFileSync(path.join(OUT, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
