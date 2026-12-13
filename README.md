@@ -21,7 +21,7 @@ It's inspired by Multicraft (the main inspiration) and Crafty Controller, and by
         T E R M I N A L   P L U S
 ```
 
-**[Try the click-through demo](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/demo/)**: the real panel with a pretend server, right in your browser. Project page: [edx-x11.github.io/EDX-Screen-Terminal-Plus](https://edx-x11.github.io/EDX-Screen-Terminal-Plus/).
+**[Try the click-through demo](https://mc.etworks.xyz/demo/)**: the real panel with a pretend server, right in your browser. Project page: [mc.etworks.xyz](https://mc.etworks.xyz/).
 
 **The full guide is the [wiki](https://github.com/Edx-X11/EDX-Screen-Terminal-Plus/wiki).** It covers every page and setting, internet access, security, FTP, the API, the mod and troubleshooting.
 
