@@ -43,6 +43,14 @@ class PanelIntegrationTest {
         c2.hello();
         assertEquals(USER, c2.resume().name());
 
+        // Reached by a name that isn't in the panel's certificate (like a public IP or a tunnel):
+        // the pinned certificate is still accepted, and a wrong pin still isn't
+        String alias = System.getenv("EDX_PANEL_ALIAS_URL");
+        if (alias != null && !alias.trim().isEmpty()) {
+            assertEquals("Mod test", new PanelClient(alias, fp, null).hello());
+            assertThrows(IOException.class, () -> new PanelClient(alias, "AA:BB", null).hello());
+        }
+
         c2.power("start");
         for (int i = 0; i < 60 && !"running".equals(c2.status().state); i++) Thread.sleep(250);
         assertEquals("running", c2.status().state);

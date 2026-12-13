@@ -94,6 +94,9 @@ jobs:
           for i in $(seq 1 40); do grep -q READY /tmp/panel.log && break; sleep 0.5; done
           cat /tmp/panel.log
           echo "EDX_PANEL_URL=https://127.0.0.1:25611" >> "$GITHUB_ENV"
+          # a name that isn't in the panel's certificate, like a public IP or a tunnel address
+          echo "127.0.0.1 panel-alias.test" | sudo tee -a /etc/hosts
+          echo "EDX_PANEL_ALIAS_URL=https://panel-alias.test:25611" >> "$GITHUB_ENV"
       - name: Build and unit tests (on Minecraft ${{ matrix.mc }}'s Java)
         # Maven Central sometimes refuses a download (429); retry with a pause
         run: |
