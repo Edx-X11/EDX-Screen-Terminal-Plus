@@ -7,7 +7,7 @@ const path = require('path');
 const { chromium } = require('playwright');
 
 const SITE = path.resolve(process.argv[2] || '_site');
-const BASE = '/EDX-Screen-Terminal-Plus/'; // the same sub-path GitHub Pages uses
+const BASE = process.env.SITE_BASE || '/'; // the path the site is served from: / on mc.etworks.xyz
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.png': 'image/png', '.json': 'application/json' };
 
 const server = http.createServer(function (req, res) {
