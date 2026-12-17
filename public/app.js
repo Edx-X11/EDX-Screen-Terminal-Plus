@@ -1008,6 +1008,7 @@
         var l = u.last;
         var status;
         if (u.fromGit) status = h('p', { class: 'note', text: 'This copy runs from a git checkout, so it updates with "git pull", not from here.' });
+        else if (u.managedBy) status = h('p', { class: 'note', text: 'This copy was installed by ' + u.managedBy + ', which keeps it up to date, so it doesn\'t update itself from here.' });
         else if (!l) status = h('p', { class: 'muted', text: 'Not checked yet.' });
         else if (l.channel === 'off') status = h('p', { class: 'muted', text: 'Updates are off.' });
         else if (l.available) status = h('div', { class: 'note' },
@@ -1016,7 +1017,7 @@
           l.notes ? h('pre', { class: 'small', text: l.notes.slice(0, 1200) }) : null,
           l.url ? h('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer', text: 'See it on GitHub' }) : null);
         else status = h('p', { class: 'ok', text: 'You have the newest ' + (l.channel === 'main' ? 'change on main' : 'release') + '. Checked ' + when(l.checkedAt) + '.' });
-        var applyBtn = h('button', { class: 'btn primary', disabled: !(l && l.available) || u.fromGit, onclick: function () {
+        var applyBtn = h('button', { class: 'btn primary', disabled: !(l && l.available) || u.fromGit || !!u.managedBy, onclick: function () {
           if (u.serverRunning) return toast('Stop the Minecraft server first: the panel restarts to update.', 'bad');
           confirmBox('Update the panel now?', 'The panel downloads the new version, checks it starts, swaps it in and restarts. This page reconnects by itself.', false).then(function (ok) {
             if (!ok) return;
