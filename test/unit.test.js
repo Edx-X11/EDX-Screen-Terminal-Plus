@@ -403,3 +403,18 @@ test('panel update: checks the checksum, needs the server stopped, swaps files a
   u.last = c;
   await assert.rejects(u.apply('test'), /git pull/);
 });
+
+test('panel update: a copy installed by a package manager is left to it', async function () {
+  const upd = require('../lib/updater');
+  const install = fs.mkdtempSync(path.join(os.tmpdir(), 'edx-pkg-'));
+  const server = fs.mkdtempSync(path.join(os.tmpdir(), 'edx-srv-'));
+  const fakeProc = new (require('events'))(); fakeProc.state = 'stopped'; fakeProc.child = null;
+  const u = new upd.Updater(new config.Config(server), fakeProc, function () {}, { root: install, version: '2.1.0' });
+  assert.strictEqual(u.managedBy(), null);
+  fs.writeFileSync(path.join(install, 'PACKAGED'), 'pacman (the RBI packages)\n');
+  assert.strictEqual(u.managedBy(), 'pacman (the RBI packages)');
+  assert.strictEqual(u.info().managedBy, 'pacman (the RBI packages)');
+  await assert.rejects(u.apply('test'), function (e) { return e.status === 409 && /pacman \(the RBI packages\)/.test(e.message); });
+  fs.writeFileSync(path.join(install, 'PACKAGED'), '');
+  assert.strictEqual(u.managedBy(), 'your package manager');
+});

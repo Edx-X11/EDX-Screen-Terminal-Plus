@@ -45,6 +45,17 @@ cd EDX-Screen-Terminal-Plus-<version>-linux-x64
 ./edx-screen-terminal.sh /srv/minecraft
 ```
 
+### Arch Linux, CachyOS and RBI OS
+
+It's in the [RBI packages](https://packages.etworks.xyz/) as `edx-screen-terminal-plus`:
+
+```sh
+sudo pacman -S edx-screen-terminal-plus
+edx-terminal /srv/minecraft
+```
+
+The package uses Arch's own `nodejs` and installs a service for you: `sudo systemctl enable --now edx-terminal@minecraft` runs the panel as the `minecraft` user for `/srv/minecraft` (see `systemctl cat edx-terminal@.service`).
+
 ### Run it as a service (systemd)
 
 ```ini
@@ -101,10 +112,6 @@ There's nothing to `npm install`: it has no dependencies.
 
 ## Updating
 
-**Stop the panel, then replace the program folder** with the new version. All your settings live in your **server** folder (`edx-terminal.json` and `.edx-terminal/`), so they're kept.
-
-## Updating
-
 The panel updates itself from GitHub. To set it up, open **Settings → Panel updates**:
 
 | Setting | What it does |
@@ -121,4 +128,8 @@ The panel updates itself from GitHub. To set it up, open **Settings → Panel up
 
 **Coming from 2.0.0?** Version 2.0.0 had no updater, so download 2.1.0 once by hand and unzip it over the old folder. After that, it keeps itself up to date.
 
+**Updating by hand:** stop the panel, then replace the program folder with the new version. All your settings live in your **server** folder (`edx-terminal.json` and `.edx-terminal/`), so they're kept.
+
 **Running from a git checkout?** Update with `git pull`. The panel won't overwrite a git checkout.
+
+**Installed with pacman?** `sudo pacman -Syu` updates it, so the panel leaves updating to pacman and says so in Settings → Panel updates. (Any package that ships a `PACKAGED` file next to `package.json` works the same way.)
